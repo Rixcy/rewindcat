@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rewindcat.com/sitemap.xml

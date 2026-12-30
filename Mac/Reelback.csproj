@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Rewind Cat</AssemblyName>
+    <RootNamespace>Reelback</RootNamespace>
+    <!-- macOS signs Contents/MacOS as native code. Keep managed DLLs inside the host. -->
+    <PublishSingleFile>true</PublishSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Update="Whisper.net.Runtime" ExcludeAssets="build;buildTransitive" GeneratePathProperty="true" />
+    <None Include="$(PkgWhisper_net_Runtime)/build/macos-*/*.dylib" CopyToOutputDirectory="PreserveNewest"
+          Link="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

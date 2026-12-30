@@ -1,0 +1,10 @@
+bin/
+obj/
+build/
+node_modules/
+
+# Keep private data from older checkouts out of Git
+owner.key
+keys.json
+*.sqlite*
+outbox/

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#fff5f1"/><stop offset="1" stop-color="#ffcee0"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="340" fill="url(#sky)"/>
+  <g text-anchor="middle" font-family="Helvetica Neue, Helvetica, sans-serif" fill="#190e23">
+    <text x="300" y="56" font-size="26" font-weight="bold">Install Rewind Cat</text>
+    <text x="300" y="282" font-size="16">Drag Rewind Cat into Applications to get started.</text>
+  </g>
+  <path fill="#ff7391" d="M73 53h4v6h6v4h-6v6h-4v-6h-6v-4h6zM506 75h3v4h4v3h-4v4h-3v-4h-4v-3h4zM465 39h4v4h-4zM117 80h4v4h-4z"/>
+  <path fill="#ed285e" d="M268 162h52v-6h-6v-6h-6v-6h9v6h6v6h6v6h6v8h-6v6h-6v6h-6v6h-9v-6h6v-6h6v-6h-52z"/>
+</svg>

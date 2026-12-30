@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: file:; font-src file:; media-src reelback: file:; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rewind Cat</title>
+  <link rel="stylesheet" href="reelback.css">
+  <script defer src="editor.js"></script>
+  <script defer src="reelback.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true"><defs>
+    <path id="i-play" d="M6 4.8q0-1.65 1.5-.8l13 7.2q1.4.8 0 1.6L7.5 20q-1.5.85-1.5-.8Z" fill="currentColor"/>
+    <path id="i-pause" d="M6 5h3v14H6z M15 5h3v14h-3z" fill="currentColor"/>
+    <path id="i-replay" d="M3.5 9a9 9 0 1 1 .1 6M3.5 3.5V9H9M10.5 8.5l5.5 3.5-5.5 3.5z"/>
+    <path id="i-settings" d="M10 2.5h4l.6 2.4 2.1 1.2 2.4-.7 2 3.4-1.8 1.7v3l1.8 1.7-2 3.4-2.4-.7-2.1 1.2-.6 2.4h-4l-.6-2.4-2.1-1.2-2.4.7-2-3.4 1.8-1.7v-3L2.9 8.8l2-3.4 2.4.7 2.1-1.2zM15.3 12a3.3 3.3 0 1 0-6.6 0 3.3 3.3 0 1 0 6.6 0"/>
+    <path id="i-sound" d="M3 9h4l5-4v14l-5-4H3zM15.8 8.8a5 5 0 0 1 0 6.4M18.7 6a9.2 9.2 0 0 1 0 12"/>
+    <path id="i-mute" d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>
+    <path id="i-censor" d="M4 3.5h16q2 0 2 2v9q0 2-2 2h-8L7 21v-4.5H4q-2 0-2-2v-9q0-2 2-2zM8 7.5v5m-2-3.8 4 2.6m0-2.6-4 2.6M16 7.5v5m-2-3.8 4 2.6m0-2.6-4 2.6"/>
+    <path id="i-mic" d="M9 5.5a3 3 0 1 1 6 0V11a3 3 0 1 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/>
+    <path id="i-voice" d="M4 3.5h16q2 0 2 2v9q0 2-2 2h-8L7 21v-4.5H4q-2 0-2-2v-9q0-2 2-2zM8 8.5v3M12 7v6M16 8.5v3"/>
+    <path id="i-time" d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M12 6.5V12l3.5 2"/>
+    <path id="i-keys" d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2M6 9h.1m3.9 0h.1m3.9 0h.1M18 9h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M9 15h6"/>
+    <path id="i-edit" d="m4 16 12-12q1.5-1.5 3 0l1 1q1.5 1.5 0 3L8 20l-5 1zM14 6l4 4"/>
+    <path id="i-cut" d="M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8.2 8.2 21 21M8.2 15.8 21 3"/>
+    <path id="i-power" d="M12 2v10M6 5.5a9 9 0 1 0 12 0"/>
+    <path id="i-text" d="M6 2.5h8l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM14 3v5h5M8 12h7M8 16h5"/>
+    <path id="i-cc" d="M5 4.5h14q3 0 3 3v9q0 3-3 3H5q-3 0-3-3v-9q0-3 3-3zM10 10a2.5 3 0 1 0 0 4M18 10a2.5 3 0 1 0 0 4"/>
+    <path id="i-lock" d="M6 10.5h12q2 0 2 2v6q0 2-2 2H6q-2 0-2-2v-6q0-2 2-2zM7 10V8a5 5 0 0 1 10 0v2M12 14.5v2"/>
+    <path id="i-folder" d="M2.5 17V6q0-2 2-2H9l2.5 3H19q2 0 2 2v1M3 19l2.5-9h17l-2.3 8q-.2 1.5-2 1.5H4q-1.5 0-1.5-2.5"/>
+    <path id="i-refresh" d="M3 8.5A9.5 9.5 0 0 1 19.8 7L21 9m0-6v6h-6M21 15.5A9.5 9.5 0 0 1 4.2 17L3 15m0 6v-6h6"/>
+    <path id="i-more" stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/>
+    <path id="i-share" d="M12 15V2.5m-5 5 5-5 5 5M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+    <path id="i-copy" d="M10 8.5h9q2 0 2 2V19q0 2-2 2h-9q-2 0-2-2v-8.5q0-2 2-2M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2"/>
+    <path id="i-full" d="M3 9V4h6M15 4h6v5M21 15v5h-6M9 20H3v-5"/>
+    <path id="i-close" d="m6 6 12 12m0-12L6 18"/>
+    <path id="i-trash" d="M3.5 6.5h17M9 6.5V4q0-1 1-1h4q1 0 1 1v2.5M5.5 6.5l1 13q.1 1.5 1.6 1.5h7.8q1.5 0 1.6-1.5l1-13M10 11v6M14 11v6"/>
+    <path id="i-check" d="m4.5 12 5 5 10-11"/>
+    <path id="i-arrow" d="M4 12h16M13 5l7 7-7 7"/>
+    <path id="i-movie" d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2zM10 8.5l5.5 3.5-5.5 3.5z"/>
+    <path id="i-monitor" d="M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2zM12 17v4M8 21h8"/>
+    <path id="i-tracks" d="M3 9v6M7.5 4v16M12 7v10M16.5 3v18M21 9v6"/>
+    <path id="i-chevron" d="m6 9 6 6 6-6"/>
+    <path id="i-search" d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/>
+  </defs></svg>
+
+  <main id="preferences" hidden>
+    <section class="intro">
+      <div class="brand"><img src="Reelback.svg" alt="">Rewind Cat</div>
+      <div class="pitch">
+        <h1>Replay the last<br><em id="length"></em></h1>
+        <p id="summary"></p>
+      </div>
+      <div class="skyline" aria-hidden="true"></div>
+      <div class="privacy"><i data-icon="lock"></i><div><strong id="privacy"></strong><p>Pause or quit to clear unsaved replay.</p></div></div>
+    </section>
+    <form id="settings">
+      <div class="fields">
+        <h2 id="formTitle"></h2>
+        <div class="tabs" role="tablist" aria-label="Settings">
+          <button type="button" id="captureTab" role="tab" aria-controls="captureFields">Capture &amp; audio</button>
+          <button type="button" id="clipsTab" role="tab" aria-controls="clipFields">Clips &amp; export</button>
+          <button type="button" id="updatesTab" role="tab" aria-controls="updateFields">Updates</button>
+        </div>
+        <div id="captureFields" role="tabpanel" aria-labelledby="captureTab">
+          <div class="field"><i data-icon="monitor"></i><span id="targetLabel">Record</span>
+            <div class="segments" role="group" aria-labelledby="targetLabel">
+              <button type="button" id="currentWindow">Current window</button>
+              <button type="button" id="display">Main screen</button><button type="button" id="apps">Applications</button>
+            </div>
+          </div>
+          <div class="chosen" id="watchList" hidden>
+            <div><strong></strong><p>One clip per open app, up to three at once.</p></div>
+            <button type="button" id="editApps" aria-label="Edit recorded applications">Edit…</button>
+          </div>
+          <div class="field"><i data-icon="sound"></i><div><span id="audioLabel">Computer audio</span><p id="audioHint" hidden></p></div>
+            <div class="segments" id="audioMode" role="group" aria-labelledby="audioLabel">
+              <button type="button" value="system" title="All system audio">All</button>
+              <button type="button" value="match" title="Each recorded app’s own audio">Per app</button>
+              <button type="button" value="choose" title="Selected apps only" aria-haspopup="dialog">Choose…</button>
+              <button type="button" value="off" title="No computer audio">None</button>
+            </div>
+          </div>
+          <div class="chosen" id="soundList" hidden>
+            <div><strong></strong><p>Only these apps feed each clip.</p></div>
+            <button type="button" id="editAudio" aria-label="Edit audio applications">Edit…</button>
+          </div>
+          <label class="field"><i data-icon="mic"></i>Microphone<input id="mic" type="checkbox" role="switch"></label>
+          <label class="field"><i data-icon="tracks"></i><span>Keep separate tracks<p id="trackHint"></p></span><input id="separateTracks" type="checkbox" role="switch"></label>
+          <hr>
+          <div class="field"><i data-icon="time"></i><span id="durationLabel">Replay length</span>
+            <div class="segments" id="times" role="group" aria-labelledby="durationLabel">
+              <button type="button" value="30">30 s</button><button type="button" value="60">1 min</button>
+              <button type="button" value="120">2 min</button><button type="button" value="300">5 min</button>
+            </div>
+          </div>
+          <div class="field"><i data-icon="keys"></i><span>Save shortcut</span>
+            <button id="shortcut" type="button" aria-label="Change save shortcut"><span class="keys"></span><i data-icon="edit"></i></button>
+          </div>
+          <label class="field"><i data-icon="voice"></i><span>Voice trigger<p id="voiceHint"></p></span><input id="voiceTrigger" type="checkbox" role="switch"></label>
+          <div id="voiceFields" hidden>
+            <div><span id="phraseLabel">Phrases</span>
+              <div class="chips" role="group" aria-labelledby="phraseLabel">
+                <span id="phrases"></span>
+                <span id="newPhrase"><input id="phrase" type="text" autocomplete="off" spellcheck="false" maxlength="60" placeholder="Add a phrase" aria-label="Add a voice phrase"><button type="button" id="addPhrase">Add</button></span>
+              </div>
+            </div>
+            <div><span id="voiceSourceLabel">Listen to</span><div class="chips" id="voiceSources" role="group" aria-labelledby="voiceSourceLabel"></div></div>
+            <div><span id="voiceSecondsLabel">Save the last</span>
+              <div class="segments" id="voiceSeconds" role="group" aria-labelledby="voiceSecondsLabel">
+                <button type="button" value="30">30 s</button><button type="button" value="60">1 min</button>
+                <button type="button" value="120">2 min</button><button type="button" value="full">Full replay</button>
+              </div>
+            </div>
+          </div>
+          <label class="field"><i data-icon="power"></i><span>Start at login<p id="loginHint"></p></span><input id="login" type="checkbox" role="switch"></label>
+        </div>
+        <div id="clipFields" role="tabpanel" aria-labelledby="clipsTab" hidden>
+          <div class="field"><i data-icon="folder"></i><div class="path"><span>Save clips to</span><p id="folder" dir="auto"></p></div>
+            <button type="button" id="choose">Choose…</button>
+          </div>
+          <div class="field"><i data-icon="share"></i><div><span id="exportLabel">Default export</span><p>Originals are MP4.</p></div>
+            <div class="segments" id="exportFormat" role="group" aria-labelledby="exportLabel"></div>
+          </div>
+          <hr>
+          <label class="field"><i data-icon="text"></i><span>Save a transcript<p id="language">English, as a matching .txt file</p></span><input id="transcribe" type="checkbox" role="switch"></label>
+          <div class="chosen" id="voices" hidden>
+            <div><span id="voicesLabel">Tracks to transcribe</span><p id="voicesHint"></p></div>
+            <div class="tracks" id="skipTracks" role="group" aria-labelledby="voicesLabel"></div>
+          </div>
+          <label class="field"><i data-icon="cc"></i><span>Burn captions into video<p>Make subtitles part of the picture</p></span><input id="burn" type="checkbox" role="switch"></label>
+          <label class="field"><i data-icon="censor"></i><span>Censor swearing<p>Mute common English swear words on all tracks and show **** in text. New replays and exports keep only the censored audio.</p></span><input id="censorSwearing" type="checkbox" role="switch"></label>
+        </div>
+        <div id="updateFields" role="tabpanel" aria-labelledby="updatesTab" hidden>
+          <div class="field"><i data-icon="brand"></i><div>Rewind Cat <span id="installedVersion"></span><p id="updateStatus" role="status"></p></div>
+            <button type="button" id="checkUpdate">Check now</button>
+          </div>
+          <section id="release" hidden>
+            <h3 id="releaseTitle"></h3>
+            <p id="releaseInfo"></p>
+            <progress id="downloadProgress" aria-label="Installer download" max="100" hidden></progress>
+            <button type="button" id="downloadUpdate" class="primary">Download update</button>
+            <button type="button" id="installUpdate" class="primary" hidden>Quit &amp; install</button>
+          </section>
+          <hr>
+          <label class="field"><i data-icon="refresh"></i><span>Check for updates automatically<p>Check GitHub at startup and daily. You choose when to download and install.</p></span><input id="autoUpdates" type="checkbox" role="switch"></label>
+        </div>
+      </div>
+      <footer>
+        <p id="hint" role="status"></p>
+        <button id="cancel" type="button">Cancel</button>
+        <button class="primary" type="submit" id="apply"></button>
+      </footer>
+    </form>
+  </main>
+
+  <main id="library" hidden>
+    <header class="bar">
+      <div class="brand"><img src="Reelback.svg" alt="">Rewind Cat</div>
+      <div class="recorder">
+        <div class="status">
+          <span class="light"></span><strong id="status"></strong>
+          <span id="meter" aria-hidden="true"></span><span id="progress"></span>
+          <span id="voice" role="img" hidden><i data-icon="voice"></i><span></span></span>
+        </div>
+        <div id="sources" hidden>
+          <i data-icon="monitor"></i><span id="videoSources"></span>
+          <i data-icon="sound"></i><span id="audioSources"></span>
+        </div>
+      </div>
+      <button id="toggle" class="plain"></button>
+      <button id="openEditor" title="Open your separate timeline for imports and replays"><i data-icon="cut"></i>Editor</button>
+      <button id="save" class="primary"><i data-icon="replay"></i><span>Save replay</span><span class="keys"></span></button>
+      <button id="configure" class="plain" title="Settings" aria-label="Settings"><i data-icon="settings"></i></button>
+    </header>
+    <div id="updateBanner" hidden>
+      <span role="status"></span>
+      <button id="viewUpdate">View update</button>
+      <button id="hideUpdate" class="plain" aria-label="Dismiss update"><i data-icon="close"></i></button>
+    </div>
+    <div id="error" hidden role="alert"><span></span><button id="dismiss" class="plain" aria-label="Dismiss message"><i data-icon="close"></i></button></div>
+    <div id="editor" hidden></div>
+    <div class="workspace">
+      <aside>
+        <div class="strip">
+          <h2>Clips <span id="count" aria-live="polite"></span></h2>
+          <button class="plain" id="refresh" title="Refresh clips" aria-label="Refresh clips"><i data-icon="refresh"></i></button>
+          <button class="plain" id="openFolder" title="Open save folder" aria-label="Open save folder"><i data-icon="folder"></i></button>
+        </div>
+        <div id="librarySearch">
+          <div class="search">
+            <i data-icon="search"></i>
+            <input id="clipSearch" type="text" autocomplete="off" spellcheck="false" maxlength="500"
+              placeholder="Search clips…" aria-label="Search transcripts and apps">
+            <kbd id="searchHint" aria-hidden="true"></kbd>
+            <button class="plain" id="clearSearch" type="button" hidden title="Clear search" aria-label="Clear search"><i data-icon="close"></i></button>
+          </div>
+          <div id="appFilters" role="group" aria-label="Filter by app" hidden></div>
+        </div>
+        <nav id="clips" aria-label="Saved clips"></nav>
+        <div class="disk"><i data-icon="lock"></i><span id="total"></span></div>
+      </aside>
+      <section id="empty" hidden>
+        <h2></h2><p></p><div class="keys"></div>
+      </section>
+      <section id="detail" hidden>
+        <div class="strip">
+          <div class="description"><h2 id="title"></h2><p id="details"></p></div>
+          <button id="editClip" title="Edit this clip at the current position"><i data-icon="cut"></i>Edit</button>
+          <button id="copy" title="Copy video"><i data-icon="copy"></i>Copy</button>
+          <button id="export"><i data-icon="share"></i>Export</button>
+          <button class="plain" id="more" aria-label="Clip actions" title="Clip actions"><i data-icon="more"></i></button>
+        </div>
+        <div id="player">
+          <div id="screen"><video playsinline preload="auto"></video><div id="caption" hidden></div><p id="mediaError" hidden></p></div>
+          <div class="controls">
+            <button class="plain" id="play" title="Play" aria-label="Play"><i data-icon="play"></i></button>
+            <span id="position">0:00</span>
+            <div class="scrubber">
+              <input type="range" min="0" max="1" value="0" step="0.01" id="seek" aria-label="Position">
+              <div id="matchTicks" aria-hidden="true"></div>
+            </div>
+            <span id="duration">0:00</span>
+            <button class="plain" id="mute" title="Mute" aria-label="Mute"><i data-icon="sound"></i></button>
+            <button class="plain" id="subtitles" title="Show captions" aria-label="Show captions" aria-pressed="false"><i data-icon="cc"></i></button>
+            <button class="plain" id="fullscreen" title="Full screen" aria-label="Full screen"><i data-icon="full"></i></button>
+          </div>
+        </div>
+        <div class="strip transcript-title" id="transcriptTitle"><h3><i data-icon="tracks"></i>Transcript</h3>
+          <div id="matchNav" role="group" aria-label="Transcript matches" hidden>
+            <button id="prevMatch" class="plain" title="Previous match" aria-label="Previous match"><i data-icon="chevron"></i></button>
+            <span id="matchIndex" aria-live="polite"></span>
+            <button id="nextMatch" class="plain" title="Next match" aria-label="Next match"><i data-icon="chevron"></i></button>
+          </div>
+          <div class="tracks" id="clipTracks" role="group" hidden></div>
+          <button id="clipCues" title="Open these lines in the editor as a new cut" hidden><i data-icon="cut"></i>Clip selection</button>
+          <button id="censor" title="Mask words and mute them in a new copy" hidden><i data-icon="censor"></i>Censor</button>
+          <button id="copyText" class="plain" aria-label="Copy text" title="Copy text"><i data-icon="copy"></i><span>Copy text</span></button>
+          <button id="generate">Transcribe</button>
+        </div>
+        <div id="censorTools" hidden>
+          <div class="strip transcript-title">
+            <h3><i data-icon="censor"></i>Censor words<span id="censorCount" role="status"></span></h3>
+            <button id="selectSwears">Select swears</button>
+            <button class="plain" id="cancelCensor">Cancel</button>
+            <button class="primary" id="saveCensored" disabled>Save copy</button>
+          </div>
+          <p id="censorHint"></p>
+        </div>
+        <div id="transcript"></div>
+      </section>
+    </div>
+  </main>
+  <div id="menu" hidden role="menu" aria-label="Clip actions"></div>
+  <dialog id="picker" aria-labelledby="pickerTitle" aria-describedby="pickerHint">
+    <div class="strip"><h2 id="pickerTitle"></h2><button class="plain" id="closePicker" aria-label="Cancel"><i data-icon="close"></i></button></div>
+    <p id="pickerHint"></p>
+    <div class="search"><i data-icon="search"></i><input id="appName" aria-label="Application name" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Search or enter an app name" autofocus></div>
+    <div id="appOptions"></div>
+    <footer><p role="status" id="appCount"></p><button class="primary" id="done">Done</button></footer>
+  </dialog>
+  <dialog id="clipSaver" aria-labelledby="saverTitle" aria-describedby="saverHint">
+    <h2 id="saverTitle">Which windows should we save?</h2>
+    <p id="saverHint">Choose one or more. Each gets its own clip.</p>
+    <div id="saveWindows"></div>
+    <footer>
+      <button class="plain" id="cancelSave">Cancel</button>
+      <button class="primary" id="saveSelected"><i data-icon="replay"></i><span aria-live="polite"></span></button>
+    </footer>
+  </dialog>
+  <dialog id="formats" aria-labelledby="exportTitle">
+    <div class="strip"><h2 id="exportTitle">Export clip</h2><button class="plain" id="closeExport" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p id="exportInfo"></p>
+    <div id="options" role="group" aria-label="Format"></div>
+    <label class="field"><i data-icon="cc"></i><span id="burnLabel">Burn in captions</span><input id="captionExport" type="checkbox" role="switch"></label>
+    <div class="tracks" id="captionTracks" role="group" aria-label="Speakers in captions" hidden></div>
+    <p id="exportCensor" hidden></p>
+    <footer><p>A copy goes in the Exports folder.</p><button class="primary" id="convert"><i data-icon="share"></i>Export</button></footer>
+  </dialog>
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>
