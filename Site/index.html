@@ -3,20 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rewind Cat — Save what just happened</title>
-  <meta name="description" content="Free, open-source instant replay for macOS and Windows. Save the last two minutes of your screen and audio, search transcripts and trim clips offline.">
+  <title>Rewind Cat | Instant Replay &amp; Clip Editor for macOS and Windows</title>
+  <meta name="description" content="Save the last two minutes of video and audio with one shortcut. Search transcripts, trim clips and add captions offline. Free and open source for Mac and Windows.">
   <link rel="canonical" href="https://rewindcat.com/">
   <meta name="theme-color" content="#030619">
-  <meta property="og:title" content="Rewind Cat — Save what just happened">
-  <meta property="og:description" content="Free, open-source instant replay for macOS and Windows. One shortcut saves the last two minutes of your screen and audio.">
+  <meta property="og:title" content="Rewind Cat | Free instant replay for Mac and Windows">
+  <meta property="og:description" content="One shortcut saves the last two minutes of video and audio. Find a moment by what someone said, then trim and caption the clip on your computer.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Rewind Cat">
   <meta property="og:url" content="https://rewindcat.com/">
   <meta property="og:image" content="https://rewindcat.com/og.png">
-  <meta property="og:image:alt" content="Rewind Cat — Save what just happened. A pixel cat waves at the sunset over a neon city.">
+  <meta property="og:image:alt" content="Rewind Cat: Save what just happened. A pixel cat in a red scarf watches the sunset over a neon city.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Rewind Cat",
+    "url": "https://rewindcat.com/",
+    "mainEntity": {
+      "@type": "SoftwareApplication",
+      "name": "Rewind Cat",
+      "url": "https://rewindcat.com/",
+      "description": "Free, open-source instant replay recorder and clip editor for macOS and Windows. Save a replay as an MP4, search English transcripts and add captions offline.",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": ["macOS 15 or later", "Windows 10 (x64)", "Windows 11 (x64)"],
+      "isAccessibleForFree": true,
+      "license": "https://rewindcat.com/LICENSE.txt",
+      "sameAs": "https://github.com/Rixcy/rewindcat",
+      "downloadUrl": "https://github.com/Rixcy/rewindcat/releases/latest",
+      "image": "https://rewindcat.com/og.png",
+      "screenshot": ["https://rewindcat.com/library.webp", "https://rewindcat.com/timeline.webp"]
+    }
+  }
+  </script>
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -53,7 +75,7 @@
       <a href="#privacy">Privacy</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <span class="status">Coming soon</span>
+    <a class="status" href="https://github.com/Rixcy/rewindcat/releases">Releases</a>
   </header>
 
   <main id="main">
@@ -68,9 +90,9 @@
       <div class="wrap introduction">
         <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#rewind"/></svg>Free &amp; open source</p>
         <h1>Save what<br><span>just happened.</span></h1>
-        <p class="summary">One shortcut saves the last two minutes of your screen and audio. Search, trim and caption your clips right on your computer.</p>
+        <p class="summary">Turn on instant replay in Rewind Cat. One shortcut saves the last two minutes of video and audio. Trim your clip and add captions offline.</p>
         <div class="actions">
-          <a class="primary" href="#how-it-works">See how it works <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="primary" href="https://github.com/Rixcy/rewindcat/releases/latest">Download free <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
           <span class="platforms"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>macOS <svg class="icon" aria-hidden="true"><use href="#windows"/></svg>Windows</span>
         </div>
       </div>
@@ -100,8 +122,8 @@
         <h2 id="how-title">“Did you clip that?”</h2>
         <ol role="list">
           <li>
-            <h3>Start replay</h3>
-            <p>Choose your screen or up to three apps, then start replay. Rewind Cat keeps the last two minutes in memory.</p>
+            <h3>Choose what to record</h3>
+            <p>Choose your current window, your main screen or up to three apps. Start replay to keep the last two minutes in memory.</p>
           </li>
           <li>
             <h3>Press your shortcut</h3>
@@ -125,7 +147,7 @@
     </section>
     <section id="features" class="features" aria-labelledby="features-title">
       <div class="wrap">
-        <p class="kicker">Local editing</p>
+        <p class="kicker">Built-in clip editor</p>
         <div class="split">
           <h2 id="features-title">Keep the flyby.<br><span>Cut the wait.</span></h2>
           <p>Turn two minutes into a 12-second highlight. Drag the edges to trim, blur a name or crop for a vertical video. Save the cut as a new clip and keep the original.</p>
@@ -187,20 +209,20 @@
       </div>
       <div>
         <details>
-          <summary>When can I get Rewind Cat?</summary>
-          <p>Rewind Cat is free and open source under the <a class="text-link" href="LICENSE.txt">MIT License</a>. The Mac and Windows apps are in preview. There’s no release date yet for public installers.</p>
+          <summary>Is Rewind Cat free? Where can I get it?</summary>
+          <p>Yes. Choose your installer on <a class="text-link" href="https://github.com/Rixcy/rewindcat/releases/latest">GitHub Releases</a>: Windows x64, Mac with Apple silicon or Mac with Intel. The <a class="text-link" href="https://github.com/Rixcy/rewindcat">source code</a> is free under the <a class="text-link" href="LICENSE.txt">MIT License</a>.</p>
         </details>
         <details>
           <summary>Which computers are supported?</summary>
-          <p>The preview targets macOS 15 or later on Apple silicon and Intel, and 64-bit Windows 10 and 11. On Windows, transcription needs an AVX2-capable processor and per-app audio needs Windows 11.</p>
+          <p>Rewind Cat runs on macOS 15 or later on Apple silicon and Intel, and on Windows 10 and 11 (x64). On Windows, transcription needs an AVX2-capable processor and per-app audio needs Windows 11.</p>
         </details>
         <details>
-          <summary>Can I change the replay length and shortcut?</summary>
-          <p>Yes. In Capture &amp; audio, choose 30 seconds, one minute, two minutes or five minutes and set your own shortcut. If you’ve just started replay, you can save the time buffered so far.</p>
+          <summary>How do I save the last 30 seconds of gameplay?</summary>
+          <p>In Capture &amp; audio, change Replay length from two minutes to 30 seconds. Start replay before the game, then press your shortcut after the moment you want to keep. You can also set your own shortcut or choose a one-minute or five-minute replay.</p>
         </details>
         <details>
           <summary>Does it record my microphone?</summary>
-          <p>The microphone is off by default. Replay starts with your main screen and system audio. Turn on the microphone in Capture &amp; audio if you want your voice in the clip.</p>
+          <p>The microphone is off by default. On a new setup, replay follows your current window and records all system audio. Turn on the microphone in Capture &amp; audio if you want your voice in the clip.</p>
         </details>
         <details>
           <summary>Do I need an account or an internet connection?</summary>

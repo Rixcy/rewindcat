@@ -10,7 +10,7 @@ From the repository root, run
 bash Site/build.sh
 ```
 
-Open `build/site/index.html` and choose **See how it works**. Enlarge the
+Open `build/site/index.html` and choose **How it works**. Enlarge the
 Clips screenshot to see how a search for “clipped” finds the flyby at **1:53**.
 
 ![The Clips library shows a helicopter flying past a bridge and highlights the matching transcript line.](assets/library.webp)

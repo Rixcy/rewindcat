@@ -6,7 +6,8 @@
 
 ## Save your first replay
 
-1. If you don’t have an installer, [build one from source](#build-and-test).
+1. [Download the installer from GitHub Releases](https://github.com/Rixcy/rewindcat/releases/latest)
+   or [build one from source](#build-and-test).
    These preview builds have no verified publisher signature, so your
    operating system may ask you to approve them.
    - **macOS 15 or later:** open the Apple silicon or Intel disk image, drag

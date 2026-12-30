@@ -81,6 +81,7 @@ nav a:hover, footer a:hover { color: var(--pink); }
   border-radius: 100px;
   color: #b2f8e7;
 }
+.status:hover { border-color: var(--mint); }
 .status::before {
   content: "";
   width: 7px;
@@ -263,7 +264,8 @@ mark { background: #163b3c; color: var(--mint); border-radius: 4px; padding: 0 .
 .tool-icon { display: block; width: 27px; height: 27px; fill: var(--pink); margin-bottom: 16px; }
 .voice-example { margin-top: 14px; font: 600 14px/1.55 var(--mono); color: inherit; }
 .voice-example strong { color: var(--mint); white-space: nowrap; }
-.text-link { display: inline-block; margin-top: 14px; padding-block: 4px; color: var(--pink); font-weight: 600; text-underline-offset: 4px; }
+.text-link { color: var(--pink); font-weight: 600; text-underline-offset: 4px; }
+.tools .text-link { display: inline-block; margin-top: 14px; padding-block: 4px; }
 .tools .text-link::after { content: " ↗"; }
 .text-link:hover { text-decoration: underline; }
 

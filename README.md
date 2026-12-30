@@ -1,12 +1,18 @@
-# ![Rewind Cat — Save what just happened. A pixel cat watches the sunset over a neon city.](docs/rewind-cat.webp)
+![Rewind Cat: Save what just happened. A pixel cat watches the sunset over a neon city.](docs/rewind-cat.webp)
 
-**Rewind Cat** is a free, open-source replay recorder for macOS and Windows.
-Save your current window and audio with one shortcut. Search the transcript to find a moment by
-what someone said, then trim and caption it on your computer.
+# Instant replay and clip editing for macOS and Windows
+
+**Rewind Cat** is a free, open-source screen recorder with a built-in clip editor.
+Turn on replay, then press one shortcut to save the last two minutes of video
+and audio as an MP4. Search the English transcript for a spoken line, jump to
+that moment and trim or caption the clip offline.
+
+[Download Rewind Cat for macOS or Windows](https://github.com/Rixcy/rewindcat/releases/latest)
+or [build from source](docs/guide.md#build-and-test)
+under the [MIT License](LICENSE).
 
 [User guide](docs/guide.md) ·
 [Updates](docs/guide.md#update-rewind-cat) ·
-[Build from source](docs/guide.md#build-and-test) ·
 [CLI for agents](docs/agents.md) ·
 [Privacy](docs/guide.md#what-stays-on-the-device) ·
 [Website](https://rewindcat.com/)
