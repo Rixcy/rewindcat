@@ -351,11 +351,13 @@ video { width: 100%; max-height: 55cqh; aspect-ratio: auto 16/9; object-fit: con
 #play .icon { width: 16px; height: 16px; }
 #duration { color: var(--subtle); }
 .scrubber { flex: 1; position: relative; margin: 0 6px; --thumb: 13px; }
-#seek { --progress: 0%; appearance: none; display: block; height: 28px; width: 100%; background: transparent; }
+#seek, #volume { --progress: 0%; appearance: none; display: block; height: 28px; width: 100%; background: transparent; }
+#volume { --progress: 100%; --thumb: 13px; width: clamp(64px, 8vw, 96px); }
+#volume:disabled { opacity: .4; }
 #matchTicks { position: absolute; inset: 0 calc(var(--thumb) / 2); pointer-events: none; }
 #matchTicks i { position: absolute; top: 0; width: 5px; height: 5px; border-radius: 1px; background: var(--signal); transform: translateX(-50%) rotate(45deg); }
-#seek::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, #ff685d, var(--accent) var(--progress), var(--border) var(--progress)); }
-#seek::-webkit-slider-thumb { appearance: none; background: var(--accent); width: var(--thumb); height: var(--thumb); margin-top: -4px; border-radius: 50%; box-shadow: 0 0 0 4px #ff557b20, 0 0 12px #ff397466; }
+.controls input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, #ff685d, var(--accent) var(--progress), var(--border) var(--progress)); }
+.controls input::-webkit-slider-thumb { appearance: none; background: var(--accent); width: var(--thumb); height: var(--thumb); margin-top: -4px; border-radius: 50%; box-shadow: 0 0 0 4px #ff557b20, 0 0 12px #ff397466; }
 .transcript-title { margin: clamp(8px, 1.8vh, 20px) 0 7px; min-height: 34px; }
 .transcript-title h3 { display: flex; align-items: center; gap: 9px; }
 .transcript-title .icon { color: var(--accent); }

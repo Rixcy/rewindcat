@@ -1065,7 +1065,7 @@ function updateActions() {
   $('#clipTracks').setAttribute('aria-label', clip.hasText ? 'Speakers in transcript and captions' : 'Tracks to transcribe');
   $('#generate').disabled = names.length > 0 && names.every(name => skipped.has(name));
   $('#subtitles').disabled = !cues.some(shown) || Boolean(info?.burned);
-  $('#mute').disabled = info?.audio === false;
+  $('#mute').disabled = $('#volume').disabled = info?.audio === false;
   $('#censor').hidden = busy(selected) || info?.audio === false || !cues.some(c => c.words.length);
   $('#censor').disabled = state.exporting;
   $('#export').disabled = state.exporting || busy(selected) || !!picks;
@@ -1397,11 +1397,19 @@ $('#play').onclick = $('#screen').onclick = () => {
   else video.pause();
 };
 $('#seek').oninput = e => { pendingSeek = null; video.currentTime = +e.target.value; updateTime(); };
-$('#mute').onclick = () => {
-  userMuted = !userMuted;
+function setVolume(percent) {
+  // Keep the last audible level on the video so unmute restores it.
+  if (percent > 0) video.volume = percent / 100;
+  userMuted = percent === 0;
   previewMute();
+  const volume = $('#volume');
+  volume.value = percent;
+  volume.style.setProperty('--progress', `${percent}%`);
+  volume.title = `Volume: ${percent}%`;
   playerButton('#mute', userMuted ? 'mute' : 'sound', userMuted ? 'Unmute' : 'Mute');
-};
+}
+$('#volume').oninput = e => setVolume(e.target.valueAsNumber);
+$('#mute').onclick = () => setVolume(userMuted ? Math.round(video.volume * 100) : 0);
 $('#subtitles').onclick = e => {
   const enabled = e.currentTarget.getAttribute('aria-pressed') !== 'true';
   e.currentTarget.setAttribute('aria-pressed', enabled);
