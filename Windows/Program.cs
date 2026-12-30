@@ -38,6 +38,7 @@ internal sealed class WindowsDesktop : Form, IDesktop
     private readonly NotifyIcon tray = new();
     private readonly ContextMenuStrip menu = new();
     private readonly ToolStripMenuItem label = new() { Enabled = false }, save = new("Save replay"), toggle = new();
+    private readonly ToolStripMenuItem pause = new("Pause all capture");
     private string shortcut = "";
     private int shortcutId;
     private const int OpenId = 3;
@@ -59,7 +60,10 @@ internal sealed class WindowsDesktop : Form, IDesktop
         menu.Items.Add("Open Rewind Cat", null, (_, _) => OpenWindow());
         save.Click += async (_, _) => await app.Command("""{"type":"save"}""");
         toggle.Click += async (_, _) => await app.Command("""{"type":"toggle"}""");
+        foreach (var (title, minutes) in new[] { ("For 15 minutes", 15), ("For 1 hour", 60), ("Until I resume", 0) })
+            pause.DropDownItems.Add(title, null, async (_, _) => await app.Command(JsonSerializer.Serialize(new { type = "pause", minutes })));
         menu.Items.Add(save);
+        menu.Items.Add(pause);
         menu.Items.Add(toggle);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit Rewind Cat", null, (_, _) =>
@@ -192,15 +196,18 @@ internal sealed class WindowsDesktop : Form, IDesktop
     IDisposable IDesktop.CaptureAudio(RunningApp? app, bool mic, Action<byte[]> write, Action<string> failed) =>
         new WindowsAudio(app, mic, write, failed);
 
-    public void Tray(string title, bool running, bool canSave)
+    public void Tray(string title, bool running, bool canSave, bool applications)
     {
-        if (label.Text == title && canSave == save.Enabled && tray.Icon == (running ? icon : paused)) return;
+        string action = applications ? "Resume capture" : running ? "Pause and clear replay" : "Start replay";
+        if (label.Text == title && canSave == save.Enabled && tray.Icon == (running ? icon : paused) && toggle.Text == action) return;
         var tooltip = "Rewind Cat · " + title;
         tray.Text = tooltip[..Math.Min(tooltip.Length, 127)];
         tray.Icon = running ? icon : paused;
         label.Text = title;
         save.Enabled = canSave;
-        toggle.Text = running ? "Pause and clear replay" : "Start replay";
+        pause.Visible = applications && running;
+        toggle.Visible = !applications || !running;
+        toggle.Text = action;
     }
 
     void IDesktop.Show() => OpenWindow();

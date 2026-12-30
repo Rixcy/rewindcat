@@ -24,7 +24,7 @@ internal interface IDesktop
     bool AppAudioSupported { get; }
     IDisposable CaptureVideo(RunningApp? app, Action<byte[], bool> write, Action<string> failed);
     IDisposable CaptureAudio(RunningApp? app, bool mic, Action<byte[]> write, Action<string> failed);
-    void Tray(string label, bool running, bool canSave);
+    void Tray(string label, bool running, bool canSave, bool applications);
     void Show();
     void Send(string message);
     string? ChooseFolder(string current);
@@ -45,7 +45,9 @@ internal sealed record Settings(string Folder, string Shortcut, int Seconds = 12
     // Old preferences without a watch list recorded the main display. Only
     // fresh setups opt into following the foreground window by default.
     public bool CurrentWindow { get; init; }
+    // An empty watch list records nothing. Null can mean the entire display.
     public string[]? Applications { get; init; }
+    public DateTimeOffset? PausedUntil { get; init; }
     public string[]? AudioApps { get; init; }
     public bool MatchAudio { get; init; }
     public bool SeparateTracks { get; init; } = true;
@@ -70,7 +72,7 @@ internal sealed record Settings(string Folder, string Shortcut, int Seconds = 12
 
     public bool SameCapture(Settings next) => Seconds == next.Seconds && SystemAudio == next.SystemAudio
         && Mic == next.Mic && MatchAudio == next.MatchAudio && CurrentWindow == next.CurrentWindow
-        && (Applications ?? []).SequenceEqual(next.Applications ?? [], StringComparer.OrdinalIgnoreCase)
+        && (Applications == null) == (next.Applications == null)
         && (AudioApps ?? []).SequenceEqual(next.AudioApps ?? [], StringComparer.OrdinalIgnoreCase);
 
     public bool SameVoice(Settings next) => VoiceTrigger == next.VoiceTrigger && VoiceMic == next.VoiceMic
@@ -82,7 +84,9 @@ internal sealed record Settings(string Folder, string Shortcut, int Seconds = 12
         if (CurrentWindow && Applications != null) throw new ArgumentException("Choose one video source mode.");
         static bool Unnamed(string n) => string.IsNullOrWhiteSpace(n) || n.Length > 80 || n != n.Trim() || n.Any(char.IsControl)
             || n.Contains('/') || n.Contains('\\');
-        foreach (var names in new[] { Applications, AudioApps, VoiceApps })
+        if (PausedUntil != null && (Enabled != false || Applications == null))
+            throw new ArgumentException("Only paused application capture can have a resume time.");
+        foreach (var names in new[] { Applications is [] ? null : Applications, AudioApps, VoiceApps })
         {
             if (names == null) continue;
             if (names.Length is < 1 or > MaxApps || names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length

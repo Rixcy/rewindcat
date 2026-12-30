@@ -90,7 +90,8 @@ internal sealed class Mac : IDesktop
     {
         if (rb_call("install", installer) != "1") throw new IOException("Could not open the disk image.");
     }
-    public void Tray(string label, bool running, bool canSave) => rb_call("tray", $"{(running ? 1 : 0)}{(canSave ? 1 : 0)}{label}");
+    public void Tray(string label, bool running, bool canSave, bool applications) =>
+        rb_call("tray", $"{(running ? 1 : 0)}{(canSave ? 1 : 0)}{(applications ? 1 : 0)}{label}");
     public void Show() => rb_call("show");
     public void Send(string message) => rb_call("send", message);
     public string? ChooseFolder(string current) => rb_call("choose", current) is { Length: > 0 } s ? s : null;

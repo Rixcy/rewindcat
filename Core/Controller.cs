@@ -43,7 +43,7 @@ internal sealed partial class Controller : IDisposable
         cuts = new(desktop, media, data, processing, Send, ListClips, lifetime.Token);
         prefs = new(data, desktop.Downloads);
         settings = prefs.Read();
-        heartbeat = new(_ => ui.Post(_ => Update(), null), null, 1000, 1000);
+        heartbeat = new(_ => ui.Post(_ => Tick(), null), null, 1000, 1000);
     }
 
     public void Launch(bool background)
@@ -56,14 +56,29 @@ internal sealed partial class Controller : IDisposable
         }
         catch (Exception e) { error = e.Message; }
         if (!background || settings.Enabled == null || error != null) desktop.Show();
-        Update();
+        Tick();
+    }
+
+    private void Tick()
+    {
+        if (lifetime.IsCancellationRequested) return;
+        if (!suspended && settings.PausedUntil <= DateTimeOffset.UtcNow)
+        {
+            try { SetReplay(true); }
+            catch (Exception e)
+            {
+                settings = settings with { PausedUntil = null };
+                Stop(e.Message);
+            }
+        }
+        else Update();
     }
 
     private void Start()
     {
         if (suspended || capture != null) return;
         error = null;
-        shortcut = desktop.RegisterShortcut(settings.Shortcut);
+        shortcut = desktop.RegisterShortcut(settings.Applications is [] ? "" : settings.Shortcut);
         capture = new(desktop, settings, TimeProvider.System);
     }
 
@@ -90,7 +105,7 @@ internal sealed partial class Controller : IDisposable
     // A timed recording can run while replay is paused. Don't listen then.
     private void SyncVoice()
     {
-        bool wanted = capture != null && settings.Enabled == true && settings.VoiceTrigger;
+        bool wanted = capture != null && settings.Enabled == true && settings.Applications is not [] && settings.VoiceTrigger;
         if (voice != null && (!wanted || !voice.Settings.SameVoice(settings))) StopVoice();
         if (wanted && voice == null)
         {
@@ -134,9 +149,9 @@ internal sealed partial class Controller : IDisposable
         SetReplay(capture == null);
     }
 
-    private void SetReplay(bool enabled)
+    private void SetReplay(bool enabled, int minutes = 0)
     {
-        var next = settings with { Enabled = enabled };
+        var next = settings with { Enabled = enabled, PausedUntil = minutes == 0 ? null : DateTimeOffset.UtcNow.AddMinutes(minutes) };
         if (!enabled) Stop();
         prefs.Write(next);
         settings = next;
@@ -147,14 +162,21 @@ internal sealed partial class Controller : IDisposable
     private void Apply(JsonElement message)
     {
         Settings next = message.GetProperty("settings").Deserialize<Settings>(Preferences.Json)!;
-        next = next with { Enabled = settings.Enabled ?? true };
+        // A draft can predate a pause from the tray. Only an explicit resume
+        // may lift it, and a timer must never resume a different capture mode.
+        bool resume = next.Applications is { Length: > 0 } && message.TryGetProperty("resume", out var r) && r.GetBoolean();
+        next = next with
+        {
+            Enabled = resume || (settings.Enabled ?? true),
+            PausedUntil = resume || next.Applications == null ? null : settings.PausedUntil,
+        };
         if (next.Folder != settings.Folder && next.Folder != prefs.DefaultFolder && next.Folder != chosenFolder)
             throw new ArgumentException("Use Choose to pick a save folder.");
         next.Validate();
         if (!desktop.AppAudioSupported && (next.MatchAudio || next.AudioApps != null))
             throw new ArgumentException("App audio needs Windows 11 or later. Choose system audio or no computer audio.");
         bool atLogin = message.GetProperty("login").GetBoolean();
-        if (!desktop.RegisterShortcut(next.Shortcut))
+        if (!desktop.RegisterShortcut(next.Applications is [] ? "" : next.Shortcut))
             throw new InvalidOperationException("Another app uses that shortcut. Record a different one.");
         try
         {
@@ -164,11 +186,18 @@ internal sealed partial class Controller : IDisposable
         }
         catch
         {
-            desktop.RegisterShortcut(shortcut ? settings.Shortcut : "");
+            desktop.RegisterShortcut(shortcut && settings.Applications is not [] ? settings.Shortcut : "");
             throw;
         }
 
         if (!settings.SameCapture(next)) Stop();
+        else if (settings.Applications != null && next.Applications != null
+            && !settings.Applications.SequenceEqual(next.Applications, StringComparer.OrdinalIgnoreCase))
+        {
+            recording?.Cancel();
+            pendingClips = null;
+            capture?.Watch(next.Applications);
+        }
         if (settings.Folder != next.Folder) { ResetPreviews(); index.Clear(); }
         settings = next;
         chosenFolder = null;
@@ -212,15 +241,19 @@ internal sealed partial class Controller : IDisposable
             "live" when settings.CurrentWindow || settings.Applications != null => (live == 1 ? $"Replay on · {sources.First(s => s.Seconds > 0).Name}" : $"Replay on · {live} apps") + listening,
             "live" => $"Replay on · {settings.Seconds / 60}:{settings.Seconds % 60:00}{listening}",
             "waiting" when settings.CurrentWindow => "Waiting for a window…",
-            "waiting" => "Waiting for apps…",
+            "waiting" when settings.Applications is [] => "No apps selected",
+            "waiting" => "Auto-capture on · Waiting for apps",
+            "paused" when settings.PausedUntil is { } until => $"Capture paused until {until.LocalDateTime:t}",
+            "paused" when settings.Applications != null => "All capture paused",
             "starting" => "Starting replay…", "blocked" => "Recording stopped", _ => "Replay paused",
         };
-        desktop.Tray(warning == null ? label : "Rewind Cat needs attention", capture != null, canSave);
+        desktop.Tray(warning == null ? label : "Rewind Cat needs attention", capture != null, canSave, settings.Applications != null);
         if (visible) Send(new
         {
             type = "state", settings, login, state, canSave, saving, exporting, transcribing, warning,
             updates, canInstall = CanInstall(),
             running = capture != null, canDismiss = error != null, appAudioSupported = desktop.AppAudioSupported,
+            appStates = settings.Applications?.Select(name => capture?.AppState(name) ?? state),
             sources = sources.Select(s => new { name = s.Name, seconds = s.Seconds }), waitingAudio = capture?.WaitingAudio,
             voice = voice is { Error: null } ? voice.State : null,
             seconds = sources.Length == 0 ? 0 : sources.Max(s => s.Seconds), bytes = sources.Sum(s => s.Bytes),
@@ -330,6 +363,10 @@ internal sealed partial class Controller : IDisposable
                         .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase) });
                     return;
                 case "toggle": Toggle(); return;
+                case "pause":
+                    int minutes = m.GetProperty("minutes").GetInt32();
+                    if (settings.Applications != null && capture != null && minutes is 0 or 15 or 60) SetReplay(false, minutes);
+                    return;
                 case "open-saver":
                     if (settings.Applications == null || !visible || capture == null || saving || pendingClips != null) return;
                     // Hold the moment, not the live window list. Capture continues while the user chooses.

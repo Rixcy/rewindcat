@@ -70,9 +70,10 @@
               <button type="button" id="display">Main screen</button><button type="button" id="apps">Applications</button>
             </div>
           </div>
-          <div class="chosen" id="watchList" hidden>
-            <div><strong></strong><p>One clip per open app, up to three at once.</p></div>
-            <button type="button" id="editApps" aria-label="Edit recorded applications">Edit…</button>
+          <div id="watchList" hidden>
+            <div class="strip"><strong>Automatically capture</strong><button type="button" id="editApps"></button></div>
+            <ul id="watched"></ul>
+            <p id="watchHint"></p>
           </div>
           <div class="field"><i data-icon="sound"></i><div><span id="audioLabel">Computer audio</span><p id="audioHint" hidden></p></div>
             <div class="segments" id="audioMode" role="group" aria-labelledby="audioLabel">
@@ -114,7 +115,7 @@
               </div>
             </div>
           </div>
-          <label class="field"><i data-icon="power"></i><span>Start at login<p id="loginHint"></p></span><input id="login" type="checkbox" role="switch"></label>
+          <label class="field" id="loginField"><i data-icon="power"></i><span>Start at login<p id="loginHint"></p></span><input id="login" type="checkbox" role="switch"></label>
         </div>
         <div id="clipFields" role="tabpanel" aria-labelledby="clipsTab" hidden>
           <div class="field"><i data-icon="folder"></i><div class="path"><span>Save clips to</span><p id="folder" dir="auto"></p></div>
@@ -151,6 +152,7 @@
         <p id="hint" role="status"></p>
         <button id="cancel" type="button">Cancel</button>
         <button class="primary" type="submit" id="apply"></button>
+        <button type="submit" id="resumeApps" hidden>Save &amp; resume</button>
       </footer>
     </form>
   </main>
@@ -170,6 +172,13 @@
         </div>
       </div>
       <button id="toggle" class="plain"></button>
+      <div id="pauseOptions" popover>
+        <strong>Pause all capture</strong>
+        <p>This clears unsaved replay.</p>
+        <button value="15">For 15 minutes</button>
+        <button value="60">For 1 hour</button>
+        <button value="0">Until I resume</button>
+      </div>
       <button id="openEditor" title="Open your separate timeline for imports and replays"><i data-icon="cut"></i>Editor</button>
       <button id="save" class="primary"><i data-icon="replay"></i><span>Save replay</span><span class="keys"></span></button>
       <button id="configure" class="plain" title="Settings" aria-label="Settings"><i data-icon="settings"></i></button>
@@ -203,6 +212,7 @@
       </aside>
       <section id="empty" hidden>
         <h2></h2><p></p><div class="keys"></div>
+        <button id="addApps" hidden>Add application</button>
       </section>
       <section id="detail" hidden>
         <div class="strip">

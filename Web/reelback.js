@@ -130,11 +130,9 @@ function preferences() {
   $('#formTitle').textContent = first ? 'Set up replay' : 'Settings';
   $('#privacy').textContent = `Processed on this ${state.mac ? 'Mac' : 'PC'} only`;
   $('#cancel').hidden = first;
-  $('#apply').disabled = false;
-  $('#apply').replaceChildren(...(first ? ['Start replay', icon('arrow')] : ['Save changes']));
+  $('#apply').disabled = $('#resumeApps').disabled = false;
   $('#settings').querySelectorAll('input').forEach(input => { input.checked = draft[input.id]; });
   $('#phrase').value = '';
-  $('#loginHint').textContent = `Run in the ${state.mac ? 'menu bar' : 'system tray'} when you sign in.`;
   showTab($('#captureTab'));
   updateFields();
 }
@@ -198,23 +196,41 @@ function showUpdates({ current, available, phase, percent, error }) {
 }
 
 function hint(error) {
-  const restart = ['seconds', 'systemAudio', 'mic', 'currentWindow', 'applications', 'matchAudio', 'audioApps']
+  const restart = Boolean(draft.applications) !== Boolean(state.settings.applications) ||
+    ['seconds', 'systemAudio', 'mic', 'currentWindow', 'matchAudio', 'audioApps']
     .some(k => JSON.stringify(draft[k]) !== JSON.stringify(state.settings[k]));
+  const removed = draft.applications && state.settings.applications?.some(name => !draft.applications.includes(name));
   $('#hint').classList.toggle('invalid', Boolean(error));
-  $('#hint').textContent = error || (draft.enabled == null
-    ? 'Replay stays on when you close this window.'
-    : restart && draft.enabled ? 'This change clears unsaved replay.' : '');
+  $('#hint').textContent = error || (draft.enabled == null ? 'Replay stays on when you close this window.'
+    : state.settings.enabled && restart ? 'This change clears unsaved replay.'
+    : state.settings.enabled && removed ? 'Removed apps lose their unsaved replay.' : '');
 }
 
 function setPressed(group, value) {
   for (const button of $(group).children) button.setAttribute('aria-pressed', button.value === value);
 }
 
+function updateAppStatus() {
+  const paused = state.settings.enabled === false && !state.running;
+  $('#resumeApps').hidden = !paused || !draft.applications.length;
+  $('#watchHint').textContent = !draft.applications.length ? 'No apps selected. Nothing will be captured.'
+    : paused ? `${pauseLabel()}. Saving changes keeps capture paused.`
+    : 'Replay starts when an app opens and stops when it closes.';
+  for (const [i, name] of draft.applications.entries()) {
+    const index = state.settings.applications?.findIndex(n => n.toLowerCase() === name.toLowerCase());
+    const status = state.appStates?.[index] ?? 'pending';
+    const label = $('#watched').children[i].querySelector('small');
+    label.dataset.state = status;
+    label.textContent = { pending: paused ? 'New' : 'Starts on save', live: 'Recording', waiting: 'Waiting for window',
+      starting: 'Starting…', blocked: 'Stopped', paused: 'Paused' }[status];
+  }
+}
+
 function updateFields() {
   const n = draft.seconds;
   $('#length').textContent = n === 30 ? '30 seconds.' : n === 60 ? '1 minute.' : `${n / 60} minutes.`;
   $('#summary').textContent = draft.applications
-    ? 'Rewind Cat starts when your apps open. One shortcut saves a separate clip for each app.'
+    ? 'Rewind Cat keeps each app’s replay in memory. One shortcut saves a separate clip for each app.'
     : draft.currentWindow ? 'Follow the window you’re using. Switch apps and save them together in one clip.'
     : 'Your screen stays in memory until you save a clip. Older moments drop out as you go.';
   $('#folder').textContent = $('#folder').title = draft.folder;
@@ -226,11 +242,36 @@ function updateFields() {
   $('#currentWindow').setAttribute('aria-pressed', Boolean(draft.currentWindow));
   $('#display').setAttribute('aria-pressed', !draft.currentWindow && !draft.applications);
   $('#apps').setAttribute('aria-pressed', Boolean(draft.applications));
-  for (const [id, names] of [['#watchList', draft.applications], ['#soundList', draft.audioApps]]) {
-    $(id).hidden = !names;
-    const label = $(id + ' strong');
-    label.title = label.textContent = names?.join(', ') || '';
+  $('#apply').replaceChildren(...(draft.enabled == null ? [draft.applications ? 'Save settings' : 'Start replay', icon('arrow')] : ['Save changes']));
+  $('#watchList').hidden = !draft.applications;
+  $('#resumeApps').hidden = true;
+  if (draft.applications) {
+    $('#editApps').textContent = draft.applications.length === 3 ? 'Edit apps' : '+ Add application';
+    $('#watched').replaceChildren(...draft.applications.map((name, i) => {
+      const row = node('li'), remove = node('button', '', 'plain');
+      remove.type = 'button';
+      remove.title = `Remove ${name}`;
+      remove.setAttribute('aria-label', remove.title);
+      remove.append(icon('close'));
+      remove.onclick = () => {
+        draft.applications = draft.applications.filter(n => n !== name);
+        updateFields();
+        ($('#watched').children[i]?.lastChild || $('#editApps')).focus();
+      };
+      row.append(node('span', name), node('small'), remove);
+      row.firstChild.title = name;
+      return row;
+    }));
+    updateAppStatus();
+    if ($('#watchList').nextElementSibling !== $('#loginField')) $('#watchList').after($('#loginField'));
+  } else if ($('#loginField').nextElementSibling) {
+    $('#captureFields').append($('#loginField'));
   }
+  $('#loginHint').textContent = draft.applications ? 'Watch for these apps as soon as you sign in.'
+    : `Run in the ${state.mac ? 'menu bar' : 'system tray'} when you sign in.`;
+  $('#soundList').hidden = !draft.audioApps;
+  const label = $('#soundList strong');
+  label.title = label.textContent = draft.audioApps?.join(', ') || '';
   $('#audioMode [value=match]').disabled = !draft.applications || !state.appAudioSupported;
   $('#audioMode [value=choose]').disabled = !state.appAudioSupported;
   setPressed('#audioMode', draft.systemAudio ? 'system' : draft.matchAudio ? 'match' : draft.audioApps ? 'choose' : 'off');
@@ -331,7 +372,10 @@ function audioMode(mode, names = null) {
   draft.audioApps = names;
 }
 $('#currentWindow').onclick = $('#display').onclick = event => {
-  if (draft.matchAudio) audioMode('choose', draft.applications);
+  if (draft.matchAudio) {
+    if (draft.applications.length) audioMode('choose', draft.applications);
+    else audioMode('off');
+  }
   draft.currentWindow = event.currentTarget === $('#currentWindow');
   draft.applications = null;
   updateFields();
@@ -369,9 +413,9 @@ function chooseApps(field) {
   chosen = [...(draft[field] || [])];
   runningApps = [];
   search.value = '';
-  $('#pickerTitle').textContent = field === 'applications' ? 'Apps to record' : 'Audio to include';
+  $('#pickerTitle').textContent = field === 'applications' ? 'Automatically capture' : 'Audio to include';
   $('#pickerHint').textContent = field === 'applications'
-    ? 'Choose up to three apps. Rewind Cat follows the largest window of each one.'
+    ? 'Choose up to three apps. Once you save your settings, replay starts whenever their windows open.'
     : 'Include up to three apps in every clip. Other computer audio stays out.';
   showApps();
   picker.showModal();
@@ -407,7 +451,7 @@ function showApps() {
   }
   if (!matches.length) list.append(node('p', query ? 'Enter an app name without its folder.' : 'Type an app name to watch it next time it opens.'));
   $('#appCount').textContent = `${chosen.length} of 3 selected`;
-  $('#done').disabled = !chosen.length;
+  $('#done').disabled = !chosen.length && !(choosing === 'applications' && draft.applications?.length);
 }
 search.oninput = showApps;
 search.onkeydown = e => {
@@ -457,11 +501,11 @@ $('#choose').onclick = () => send('choose');
 $('#settings').onsubmit = e => {
   e.preventDefault();
   if ($('#phrase').value.trim() && !$('#voiceFields').hidden) addPhrase();
-  $('#apply').disabled = true;
+  $('#apply').disabled = $('#resumeApps').disabled = true;
   const {login, ...settings} = draft;
   settings.voiceTrigger = $('#voiceTrigger').checked;
   settings.skipTracks = sourceTracks().filter(name => settings.skipTracks?.includes(name));
-  send('apply', { settings, login });
+  send('apply', { settings, login, resume: e.submitter === $('#resumeApps') });
 };
 
 function library() {
@@ -509,7 +553,23 @@ function updateSaveSelection() {
   };
 }
 $('#saveWindows').onchange = updateSaveSelection;
-$('#toggle').onclick = () => send('toggle');
+$('#addApps').onclick = () => { preferences(); chooseApps('applications'); };
+const pauseOptions = $('#pauseOptions');
+$('#toggle').onclick = e => {
+  if (!e.currentTarget.popoverTargetElement) return send('toggle');
+  const rect = e.currentTarget.getBoundingClientRect();
+  pauseOptions.style.top = `${rect.bottom + 5}px`;
+  pauseOptions.style.left = `${rect.left}px`;
+};
+pauseOptions.onclick = e => {
+  if (!e.target.matches('button')) return;
+  pauseOptions.hidePopover();
+  send('pause', { minutes: +e.target.value });
+};
+function pauseLabel() {
+  const until = state.settings.pausedUntil;
+  return until ? `Paused until ${new Date(until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'All capture paused';
+}
 $('#openFolder').onclick = () => send('folder');
 $('#dismiss').onclick = () => send('dismiss');
 $('#refresh').onclick = () => {
@@ -534,11 +594,14 @@ function updateState(next) {
   $('#searchHint').textContent = searchShortcut;
   clipSearch.title = `Search transcripts and apps (${searchShortcut})`;
   const { settings, sources, running } = state;
+  if (draft?.applications) updateAppStatus();
   const waiting = state.state === 'waiting';
+  const noApps = settings.applications?.length === 0;
   const multiple = settings.applications && sources.filter(s => s.seconds > 0).length > 1;
-  $('.status').dataset.state = state.state;
-  $('#status').textContent = { starting: 'Starting…', waiting: settings.currentWindow ? 'Waiting for a window' : 'Waiting for apps', live: 'Replay on', paused: 'Paused', blocked: 'Stopped' }[state.state];
-  $('#progress').textContent = waiting ? '' : `${clock(state.seconds)} / ${clock(settings.seconds)}`;
+  $('.status').dataset.state = state.state === 'paused' && settings.applications ? 'apps-paused' : state.state;
+  $('#status').textContent = { starting: 'Starting…', waiting: settings.currentWindow ? 'Waiting for a window' : noApps ? 'No apps selected' : 'Auto-capture on',
+    live: 'Replay on', paused: settings.applications ? pauseLabel() : 'Paused', blocked: 'Stopped' }[state.state];
+  $('#progress').textContent = waiting || (!running && settings.applications) ? '' : `${clock(state.seconds)} / ${clock(settings.seconds)}`;
   $('#meter').hidden = state.state !== 'live';
   $('#meter').style.setProperty('--level', Math.min(100, state.seconds * 100 / settings.seconds) + '%');
   $('.status').title = `${size(state.bytes)} in replay buffers`;
@@ -554,17 +617,20 @@ function updateState(next) {
     }[state.voice];
     $('#voice').setAttribute('aria-label', `${$('#voice span').textContent}. ${$('#voice').title}`);
   }
-  $('#sources').hidden = !running;
+  $('#sources').hidden = !running || noApps;
   if (running) {
     const picture = sources.map(s => sources.length > 1 ? `${s.name}  ${clock(s.seconds)}` : s.name).join('   ·   ');
     const sound = settings.audioApps?.map(name => state.waitingAudio?.includes(name) ? `${name} (waiting)` : name).join(', ')
       || (settings.matchAudio ? 'Each app’s own audio' : settings.systemAudio ? 'All system audio' : '');
-    $('#videoSources').textContent = $('#videoSources').title = picture || settings.applications?.join(', ') || (settings.currentWindow ? 'Current window' : 'Main screen');
+    $('#videoSources').textContent = $('#videoSources').title = picture || (settings.applications ? `Waiting for ${settings.applications.join(', ')}` : settings.currentWindow ? 'Current window' : 'Main screen');
     $('#audioSources').textContent = $('#audioSources').title = [sound, settings.mic && 'Microphone'].filter(Boolean).join(' + ') || 'No audio';
   }
-  if (previous?.running !== running) {
+  if (previous?.running !== running || Boolean(previous?.settings.applications) !== Boolean(settings.applications)) {
+    if (pauseOptions.matches(':popover-open')) pauseOptions.hidePopover();
+    $('#toggle').popoverTargetElement = running && settings.applications ? pauseOptions : null;
     $('#toggle').replaceChildren(icon(running ? 'pause' : 'play'), node('span', running ? 'Pause' : 'Resume'));
-    $('#toggle').title = running ? 'Pause and clear unsaved replay' : 'Resume replay';
+    $('#toggle').title = settings.applications ? (running ? 'Pause all capture' : 'Resume capture')
+      : running ? 'Pause and clear unsaved replay' : 'Resume replay';
     $('#toggle').setAttribute('aria-label', $('#toggle').title);
   }
   $('#save').disabled = !state.canSave;
@@ -583,10 +649,14 @@ function updateState(next) {
     for (const target of ['#save .keys', '#empty .keys']) $(target).replaceChildren(...keys(state.settings.shortcut));
   }
   const blocked = state.state === 'blocked';
-  $('#empty h2').textContent = blocked ? 'Recording stopped' : waiting ? 'Waiting for an app to open' : running ? 'Ready for your first clip' : 'Replay is off';
+  $('#addApps').hidden = !noApps;
+  $('#empty h2').textContent = blocked ? 'Recording stopped' : noApps ? 'Choose your apps' : waiting ? 'Waiting for an app to open'
+    : running ? 'Ready for your first clip' : settings.applications ? 'Capture paused' : 'Replay is off';
   $('#empty p').textContent = blocked ? 'Check the message above before saving your first clip.'
+    : noApps ? 'Add an application to keep a replay whenever its window is open.'
     : waiting && settings.currentWindow ? 'Switch to another app to start replay. Rewind Cat skips its own window.'
-    : waiting ? `Open ${settings.applications.join(' or ')} to start replay automatically.`
+    : waiting ? `Replay starts automatically when you open ${settings.applications.join(' or ')}.`
+    : !running && settings.applications ? (settings.pausedUntil ? 'Capture will resume automatically. Choose Resume to start sooner.' : 'No apps are being recorded. Choose Resume to capture your selected apps again.')
     : !running ? 'Resume replay to start a new buffer. Saved clips will appear here.'
     : multiple ? 'Open the clip saver to choose windows, or use your shortcut to save them all.'
     : settings.applications ? 'Save one clip per active app with your shortcut.'
@@ -1517,7 +1587,7 @@ window.receive = message => {
       break;
     case 'folder': draft.folder = message.folder; updateFields(); break;
     case 'applied': library(); break;
-    case 'invalid': $('#apply').disabled = false; hint(message.message); break;
+    case 'invalid': $('#apply').disabled = $('#resumeApps').disabled = false; hint(message.message); break;
     case 'poster': poster(message); break;
     case 'clip': loadClip(message); break;
     case 'transcript': updateTranscript(message); break;

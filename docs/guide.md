@@ -24,10 +24,11 @@
    and two minutes. Upgrades keep your existing choice. In **Capture & audio**,
    choose **Main screen** to include everything on the main display or
    **Applications** to record apps separately. Choose 30 seconds, 1, 2 or 5 minutes.
-   Changing the duration, video or audio sources clears unsaved replay.
+   Changing the duration, capture mode or audio sources clears unsaved replay.
 3. Turn on **Start at login** to run in the menu bar or system tray whenever
    you sign in. In **Clips & export**, choose your folder and default export.
-   Press **Start replay**. The meter beside **Replay on** shows how much
+   Press **Save settings** for Applications, or **Start replay** for the other
+   modes. The meter beside **Replay on** shows how much
    time you can save. Check the video and audio sources underneath it.
    You can close the window without stopping replay.
 4. Switch to the window you want to capture. Press **⌘⇧9** on Mac or
@@ -43,8 +44,8 @@
    tries 7 instead. If both are taken, use the banner. For a batch, it opens
    the first saved clip. Find the others in **Clips**.
 
-**Pause and clear replay** discards unsaved history. Locking the session,
-sleep and quitting also clear it. A manual pause persists across launches.
+Pausing discards unsaved history. Locking the session, sleep and quitting
+also clear it. A manual pause persists across launches.
 
 ## Update Rewind Cat
 
@@ -94,11 +95,22 @@ Quit the app to disable access.
 
 ## Watch apps and isolate their audio
 
-In **Applications**, pick an open app or type its name and press Enter.
-For example, add your game and press **Done**. Names match
-exactly, ignoring case. You can include `.exe` or `.app`. Rewind Cat checks
-every two seconds for matching apps, even when the library is closed. It
-opens no recording devices while waiting for the first matching window.
+In **Applications**, pick up to three open apps or type a name and press Enter.
+Names match exactly, ignoring case. You can include `.exe` or `.app`.
+Press **Done**, then **Save settings** or **Save changes**. Replay starts
+automatically for open windows and waits for the others. Turn on **Start at
+login** to watch for them whenever you sign in. Only saving a clip writes video
+to disk. Closing an app does not save its session.
+
+Rewind Cat checks every two seconds, even when the library is closed. It
+opens no recording devices while waiting for the first matching window. To stop
+watching an app, remove it from the list and save. Other selected apps keep
+their replay. An empty list captures nothing.
+
+Choose **Pause** in the library or **Pause all capture** from the tray or menu
+bar for 15 minutes, an hour or until you resume. Saving settings keeps the pause
+in place unless you choose **Save & resume**. Switching to a different capture
+mode during a timed pause leaves capture paused until you resume manually.
 
 ![Capture & audio settings for a two-minute Port Echo replay with Discord, Microphone and Keep separate tracks enabled.](capture.webp)
 

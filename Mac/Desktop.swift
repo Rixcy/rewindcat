@@ -84,6 +84,7 @@ private func filePaths(_ board: NSPasteboard) -> [String] {
     var captures: [Int32: Capture] = [:]
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let label = NSMenuItem(), save = NSMenuItem(), toggle = NSMenuItem()
+    private let pause = NSMenuItem(title: "Pause all capture", action: nil, keyEquivalent: "")
     private var shortcut = "", trayState = ""
     private var hotkey: EventHotKeyRef?
     private var openKey: EventHotKeyRef?
@@ -108,7 +109,15 @@ private func filePaths(_ board: NSPasteboard) -> [String] {
         save.action = #selector(saveReplay)
         toggle.target = self
         toggle.action = #selector(toggleReplay)
+        let durations = NSMenu()
+        for (title, minutes) in [("For 15 minutes", 15), ("For 1 hour", 60), ("Until I resume", 0)] {
+            let item = durations.addItem(withTitle: title, action: #selector(pauseCapture(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = minutes
+        }
+        pause.submenu = durations
         menu.addItem(save)
+        menu.addItem(pause)
         menu.addItem(toggle)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Rewind Cat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -164,6 +173,9 @@ private func filePaths(_ board: NSPasteboard) -> [String] {
 
     @objc func saveReplay() { _ = emit("command", #"{"type":"save"}"#) }
     @objc private func toggleReplay() { _ = emit("command", #"{"type":"toggle"}"#) }
+    @objc private func pauseCapture(_ item: NSMenuItem) {
+        _ = emit("command", #"{"type":"pause","minutes":\#(item.tag)}"#)
+    }
 
     @objc private func openLastClip() {
         banner?.orderOut(nil)
@@ -336,9 +348,12 @@ private func filePaths(_ board: NSPasteboard) -> [String] {
             trayState = value
             let live = value.first == "1"
             save.isEnabled = value.dropFirst().first == "1"
-            label.title = String(value.dropFirst(2))
+            let applications = value.dropFirst(2).first == "1"
+            label.title = String(value.dropFirst(3))
             save.title = save.title.isEmpty ? "Save replay" : save.title
-            toggle.title = live ? "Pause and clear replay" : "Start replay"
+            pause.isHidden = !applications || !live
+            toggle.isHidden = !pause.isHidden
+            toggle.title = applications ? "Resume capture" : live ? "Pause and clear replay" : "Start replay"
             let icon = live ? "gobackward" : "pause.circle"
             status.button?.image = NSImage(systemSymbolName: icon, accessibilityDescription: "Rewind Cat, " + label.title)
             status.button?.toolTip = "Rewind Cat · " + label.title

@@ -83,7 +83,7 @@ try
     Check(!defaults.SameCapture(current), "switching from main screen retained display footage");
     Throws<ArgumentException>(() => (defaults with { Shortcut = "A" }).Validate());
     Throws<ArgumentException>(() => (defaults with { Folder = "../downloads" }).Validate());
-    Throws<ArgumentException>(() => (defaults with { Applications = [] }).Validate());
+    Throws<ArgumentException>(() => (defaults with { AudioApps = [], SystemAudio = false }).Validate());
     Throws<ArgumentException>(() => (defaults with { Applications = ["Discord", "discord"] }).Validate());
     Throws<ArgumentException>(() => (defaults with { AudioApps = ["Discord"] }).Validate());
     Throws<ArgumentException>(() => (defaults with { ExportFormat = "exe" }).Validate());
@@ -241,6 +241,46 @@ try
     {
         startup.Launch(true);
         Check(!login.Shown && login.Videos.Count == 2 && login.Audio.Keys.Single() == 12, "login did not start watch in background");
+    }
+    var autoData = Path.Combine(root, "auto");
+    var autoPrefs = new Preferences(autoData, root);
+    using (var auto = new Controller(login, autoData, media))
+    {
+        void Send(object message) => auto.Command(JsonSerializer.Serialize(message, Preferences.Json)).GetAwaiter().GetResult();
+        auto.Launch(false);
+        Send(new { type = "ready" });
+        Send(new { type = "apply", settings = watch with { Applications = ["RS2client"] }, login = true });
+        var gameFeed = login.Videos[game.Pid];
+        gameFeed([1], true);
+        Send(new { type = "apply", settings = watch with { Applications = ["discord", "RS2client", "Closed"] }, login = true });
+        Check(login.Videos.Count == 2 && login.Videos[game.Pid] == gameFeed && login.State.GetProperty("appStates")
+            .EnumerateArray().Select(s => s.GetString()).SequenceEqual(["starting", "live", "waiting"]), "editing apps reset capture or mislabelled a source");
+        Send(new { type = "apply", settings = watch with { Applications = Array.Empty<string>() }, login = true });
+        Check(autoPrefs.Read().Applications is [] && login.Videos.Count == 0 && login.Audio.Count == 0 && login.Shortcut == "",
+            "removing the last app left capture active");
+        Send(new { type = "apply", settings = watch, login = true });
+        Check(login.Videos.Count == 2, "adding apps required a separate start");
+        Send(new { type = "pause", minutes = 15 });
+        Send(new { type = "apply", settings = watch, login = true });
+        Check(login.Videos.Count == 0 && login.Audio.Count == 0 && autoPrefs.Read().PausedUntil > DateTimeOffset.UtcNow.AddMinutes(14),
+            "saving a stale draft lifted a privacy pause");
+    }
+    using (var paused = new Controller(login, autoData, media))
+    {
+        paused.Launch(true);
+        Check(login.Videos.Count == 0, "login bypassed a timed pause");
+    }
+    autoPrefs.Write(autoPrefs.Read() with { PausedUntil = DateTimeOffset.UtcNow.AddSeconds(-1) });
+    using (var expired = new Controller(login, autoData, media))
+    {
+        expired.Launch(true);
+        Check(login.Videos.Count == 2 && autoPrefs.Read() is { Enabled: true, PausedUntil: null }, "expired pause did not resume");
+        expired.Command("""{"type":"pause","minutes":60}""").GetAwaiter().GetResult();
+        expired.Command(JsonSerializer.Serialize(new { type = "apply", settings = defaults, login = true }, Preferences.Json)).GetAwaiter().GetResult();
+        Check(login.Videos.Count == 0 && autoPrefs.Read() is { Enabled: false, PausedUntil: null, Applications: null },
+            "app pause timer carried over to screen capture");
+        expired.Command(JsonSerializer.Serialize(new { type = "apply", settings = watch, login = true, resume = true }, Preferences.Json)).GetAwaiter().GetResult();
+        Check(login.Videos.Count == 2 && !login.Videos.ContainsKey(0), "save and resume captured the old source");
     }
     TranscriptTests.Run(media, Path.Combine(root, "transcripts"));
     Console.WriteLine("PASS: retention, snapshots, mixing, first run, lock, pause and cleanup");
@@ -557,7 +597,7 @@ sealed class Desktop(string downloads) : IDesktop
         return new Feed(() => Audio.Remove(id));
     }
     public string Label = "";
-    public void Tray(string label, bool running, bool canSave)
+    public void Tray(string label, bool running, bool canSave, bool applications)
     {
         Label = label;
         Alert = label.Contains("attention");

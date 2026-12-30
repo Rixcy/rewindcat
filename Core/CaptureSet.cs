@@ -80,12 +80,20 @@ internal sealed class CaptureSet(IDesktop desktop, Settings settings, TimeProvid
         public override void Dispose() { Outputs = []; Voice = null; base.Dispose(); }
     }
 
+    // Treat a list edit like windows opening or closing, preserving the other buffers.
+    public void Watch(string[] names)
+    {
+        settings = settings with { Applications = names };
+        nextScan = default;
+    }
+
     public void Update()
     {
         var now = clock.GetUtcNow();
         if (!settings.CurrentWindow && now < nextScan) return;
         nextScan = now.AddSeconds(2);
-        var apps = settings.Applications != null || settings.AudioApps != null ? desktop.Applications(settings.AudioApps ?? []) : [];
+        var apps = settings.Applications is not [] && (settings.Applications != null || settings.AudioApps != null)
+            ? desktop.Applications(settings.AudioApps ?? []) : [];
         RunningApp?[] wanted = [null];
         if (settings.CurrentWindow)
         {
@@ -190,6 +198,14 @@ internal sealed class CaptureSet(IDesktop desktop, Settings settings, TimeProvid
     }
 
     public readonly record struct Source(string? Name, double Seconds, int Bytes);
+
+    public string AppState(string name)
+    {
+        var matches = pictures.Where(p => p.App?.Matches(name) == true);
+        if (matches.Any(p => p.Error == null && p.Buffer.Status.Seconds > 0)) return "live";
+        if (matches.Any(p => p.Error == null)) return "starting";
+        return matches.Any() ? "blocked" : "waiting";
+    }
 
     public Source[] Status => pictures.Select(p =>
     {
