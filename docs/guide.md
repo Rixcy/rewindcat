@@ -28,8 +28,9 @@
 3. Turn on **Start at login** to run in the menu bar or system tray whenever
    you sign in. In **Clips & export**, choose your folder and default export.
    Press **Save settings** for Applications, or **Start replay** for the other
-   modes. The meter beside **Replay on** shows how much
-   time you can save. Check the video and audio sources underneath it.
+   modes. **Replay on** shows how much time you can save. If windows have
+   different replay lengths, look for the time beside each window’s name.
+   The speaker and mic icons show which audio goes into your clips.
    You can close the window without stopping replay.
 4. Switch to the window you want to capture. Press **⌘⇧9** on Mac or
    **Ctrl+Shift+9** on Windows, or choose **Save replay**. In **Current window**,
@@ -78,8 +79,8 @@ keyboard. It’s off by default and needs the microphone or a separate audio app
 
 Pause for a moment, say the phrase and pause again. Rewind Cat skips the phrase in
 the middle of a longer sentence. Similar words can still trigger a save, and an
-unusual name can be missed, so try your phrase first. The library shows
-**Listening** and the icon’s menu shows **Voice trigger on**. After a voice save
+unusual name can be missed, so try your phrase first. Look for **Voice trigger on**
+in the library or the icon’s menu. After a voice save
 it ignores phrases for 20 seconds. It also stops listening while Rewind Cat saves,
 transcribes or exports, and whenever replay is paused or the session is locked.
 

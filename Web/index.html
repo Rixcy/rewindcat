@@ -159,16 +159,19 @@
 
   <main id="library" hidden>
     <header class="bar">
-      <div class="brand"><img src="Reelback.svg" alt="">Rewind Cat</div>
+      <div class="brand"><img src="Reelback.svg" alt=""><span>Rewind Cat</span></div>
       <div class="recorder">
         <div class="status">
           <span class="light"></span><strong id="status"></strong>
-          <span id="meter" aria-hidden="true"></span><span id="progress"></span>
+          <span id="available"></span><span id="limit"></span>
           <span id="voice" role="img" hidden><i data-icon="voice"></i><span></span></span>
         </div>
         <div id="sources" hidden>
-          <i data-icon="monitor"></i><span id="videoSources"></span>
-          <i data-icon="sound"></i><span id="audioSources"></span>
+          <div><i data-icon="monitor"></i><span id="videoSources"></span></div>
+          <div id="recordedAudio">
+            <span id="computerSource"><i data-icon="sound"></i><span id="audioSources"></span></span>
+            <span id="micSource"><i data-icon="mic"></i>Mic</span>
+          </div>
         </div>
       </div>
       <button id="toggle" class="plain"></button>

@@ -523,6 +523,8 @@ $('#cancelSave').onclick = saver.oncancel = () => {
 };
 saver.onkeydown = e => e.stopPropagation(); // Keep editor shortcuts out of the dialog.
 
+const replayTime = seconds => seconds < 1 ? '< 1s' : clock(seconds);
+
 function showSaver(sources) {
   video.pause();
   const windows = $('#saveWindows');
@@ -536,7 +538,7 @@ function showSaver(sources) {
     const instance = (counts.get(name) || 0) + 1;
     counts.set(name, instance);
     const label = instance > 1 ? `${name} (${instance})` : name || 'Main screen';
-    row.append(check, node('span', label), node('time', seconds < 1 ? '< 1s' : clock(seconds)));
+    row.append(check, node('span', label), node('time', replayTime(seconds)));
     windows.append(row);
   }
   updateSaveSelection();
@@ -601,14 +603,17 @@ function updateState(next) {
   $('.status').dataset.state = state.state === 'paused' && settings.applications ? 'apps-paused' : state.state;
   $('#status').textContent = { starting: 'Starting…', waiting: settings.currentWindow ? 'Waiting for a window' : noApps ? 'No apps selected' : 'Auto-capture on',
     live: 'Replay on', paused: settings.applications ? pauseLabel() : 'Paused', blocked: 'Stopped' }[state.state];
-  $('#progress').textContent = waiting || (!running && settings.applications) ? '' : `${clock(state.seconds)} / ${clock(settings.seconds)}`;
-  $('#meter').hidden = state.state !== 'live';
-  $('#meter').style.setProperty('--level', Math.min(100, state.seconds * 100 / settings.seconds) + '%');
-  $('.status').title = `${size(state.bytes)} in replay buffers`;
+  // Ignore sub-second encoder skew so the labels don't jump on every tick.
+  const shortest = sources.length ? Math.min(...sources.map(s => s.seconds)) : 0;
+  const separateTimes = state.state === 'live' && (shortest === 0 || state.seconds - shortest >= 1);
+  const limit = settings.seconds === 30 ? '30 sec' : `${settings.seconds / 60} min`;
+  $('#available').textContent = state.state === 'live' && !separateTimes ? `${replayTime(shortest)} available` : '';
+  $('#limit').textContent = state.state === 'live' ? `${limit} max` : '';
+  $('.status').title = `Replay length: ${limit}. ${size(state.bytes)} in replay buffers`;
   $('#voice').hidden = !state.voice;
   if (state.voice) {
     $('#voice').dataset.state = state.voice;
-    $('#voice span').textContent = { listening: 'Listening', resting: 'Voice paused', waiting: 'Voice waiting' }[state.voice];
+    $('#voice span').textContent = { listening: 'Voice trigger on', resting: 'Voice trigger paused', waiting: 'Voice trigger waiting' }[state.voice];
     const inputs = [settings.mic && settings.voiceMic && 'Microphone', ...(settings.voiceApps || [])].filter(Boolean).join(', ');
     $('#voice').title = {
       listening: `Say ${settings.voicePhrases.map(p => `“${p}”`).join(' or ')} to save a clip. Listening to ${inputs}.`,
@@ -617,13 +622,26 @@ function updateState(next) {
     }[state.voice];
     $('#voice').setAttribute('aria-label', `${$('#voice span').textContent}. ${$('#voice').title}`);
   }
-  $('#sources').hidden = !running || noApps;
-  if (running) {
-    const picture = sources.map(s => sources.length > 1 ? `${s.name}  ${clock(s.seconds)}` : s.name).join('   ·   ');
+  $('#sources').hidden = !running || noApps || (waiting && settings.currentWindow);
+  if (!$('#sources').hidden) {
+    const picture = $('#videoSources');
+    if (separateTimes) {
+      picture.replaceChildren(...sources.flatMap(({ name, seconds }) => {
+        const label = node('span', name);
+        label.title = name;
+        return [label, seconds ? node('time', replayTime(seconds)) : node('small', 'Not ready')];
+      }));
+      picture.removeAttribute('title');
+    } else {
+      const names = sources.map(s => s.name).join(', ');
+      picture.textContent = picture.title = names || (settings.applications ? `Waiting for ${settings.applications.join(', ')}` : 'Main screen');
+    }
     const sound = settings.audioApps?.map(name => state.waitingAudio?.includes(name) ? `${name} (waiting)` : name).join(', ')
-      || (settings.matchAudio ? 'Each app’s own audio' : settings.systemAudio ? 'All system audio' : '');
-    $('#videoSources').textContent = $('#videoSources').title = picture || (settings.applications ? `Waiting for ${settings.applications.join(', ')}` : settings.currentWindow ? 'Current window' : 'Main screen');
-    $('#audioSources').textContent = $('#audioSources').title = [sound, settings.mic && 'Microphone'].filter(Boolean).join(' + ') || 'No audio';
+      || (settings.matchAudio ? 'Per-app audio' : settings.systemAudio ? 'System audio' : '');
+    $('#recordedAudio').hidden = waiting;
+    $('#computerSource').hidden = !sound && settings.mic;
+    $('#audioSources').textContent = $('#audioSources').title = sound || 'No audio';
+    $('#micSource').hidden = !settings.mic;
   }
   if (previous?.running !== running || Boolean(previous?.settings.applications) !== Boolean(settings.applications)) {
     if (pauseOptions.matches(':popover-open')) pauseOptions.hidePopover();
