@@ -151,6 +151,11 @@ warning. Rewind Cat retries failed sources while replay is on.
 
 ## Use clips and captions
 
+Under **Clips**, each new replay shows how it was saved: **Voice**, **Shortcut**,
+**Manual** (a button or menu) or **CLI** (a command-line request). When one
+save captures several apps, each clip shows the same label. Rewind Cat keeps
+the label in app data on this device. Older clips and edited copies have no label.
+
 Existing save folders and older Reelback clips still work. For new installs the default folder is `Downloads/Rewind Cat`. A save writes an MP4 first. With
 **Save a transcript** on (the default), Rewind Cat transcribes the audio in
 English. The video and timestamped transcript share a filename.

@@ -311,6 +311,7 @@ try
     string path = Directory.GetFiles(defaults.Folder, "*.mp4").Single();
     var clip = Clip.Find(defaults.Folder, Path.GetFileNameWithoutExtension(path));
     Check(clip.HasText && clip.Transcript().Contains("country", StringComparison.OrdinalIgnoreCase), "matching transcript: " + clip.Transcript());
+    Check(desktop.Triggers[clip.Id] == "manual", "automatic captions lost the manual save indicator");
     var transcript = Cue.Parse(clip.Transcript()).ToArray();
     Check(transcript.Length >= 2 && transcript[^1].End <= 11000, "cue alignment");
     Check(transcript.All(c => c.Speaker == "System audio"), "the silent microphone or the mix got a line: " + clip.Transcript());
@@ -382,12 +383,13 @@ try
     foreach (var write in desktop.Videos.Values)
         foreach (var packet in replay.Video) write(packet.Frame, packet.Keyframe);
     desktop.Audio[12](audio);
-    app.Command("""{"type":"save"}""").GetAwaiter().GetResult();
+    app.Command("""{"type":"save-shortcut"}""").GetAwaiter().GetResult();
     var files = Directory.GetFiles(defaults.Folder, "* - *.mp4");
     Check(files.Length == 2 && files.Select(f => Path.GetFileName(f)[..32]).Distinct().Count() == 1 && Clip.List(defaults.Folder).Length == 3, "one shortcut must save each app");
     foreach (var file in files)
     {
         var named = Clip.Find(defaults.Folder, Path.GetFileNameWithoutExtension(file));
+        Check(desktop.Triggers[named.Id] == "shortcut", "missing shortcut indicator for " + named.Id);
         Check(media.Poster(named.Video, default).Tracks.SequenceEqual(["Mix", "Discord", "Voice"]), "missing selected audio");
         Check(!named.HasText, "transcribed a clip with every track left out");
         var absent = Fixture("-i", file, "-map", "0:a:2", "-f", "s16le");
@@ -403,6 +405,9 @@ try
     var picked = Directory.GetFiles(defaults.Folder, "* - *.mp4").Except(files).Single();
     Check(picked.EndsWith(" - Discord.mp4") && Math.Abs(media.Describe(picked, default).Duration - 11) < .06,
         "the saver included an unchecked window or frames recorded while choosing");
+    app.Command("""{"type":"search","app":"Discord"}""").GetAwaiter().GetResult();
+    Check(desktop.SearchReply.GetProperty("clips").EnumerateArray().Select(c => c.GetProperty("trigger").GetString())
+        .SequenceEqual(["manual", "shortcut"]), "search confused the picker and the shortcut");
     app.OpenLastClip();
     Check(desktop.Opened == picked, "open action ignored the chosen window");
     desktop.Foreground = game;
@@ -605,6 +610,7 @@ sealed class Desktop(string downloads) : IDesktop
     public void Show() => Shown = true;
     public string? Warning, LastMessage, SearchRaw, Notice;
     public JsonElement Reply, Runs, SearchReply, State, Transcript, Saver;
+    public Dictionary<string, string?> Triggers = [];
     public string[] Picks = [];
     public string? Copied;
     public void Send(string message)
@@ -616,6 +622,10 @@ sealed class Desktop(string downloads) : IDesktop
             case "transcript": Transcript = json.RootElement.Clone(); break;
             case "editBatch": Runs = json.RootElement.GetProperty("runs").Clone(); break;
             case "state": State = json.RootElement.Clone(); break;
+            case "library":
+                Triggers = json.RootElement.GetProperty("clips").EnumerateArray()
+                    .ToDictionary(c => c.GetProperty("id").GetString()!, c => c.GetProperty("trigger").GetString());
+                break;
             case "clip-saver": Saver = json.RootElement.GetProperty("sources").Clone(); break;
             case "notice": Notice = json.RootElement.GetProperty("message").GetString(); break;
             case "search": SearchReply = json.RootElement.Clone(); SearchRaw = message; break;

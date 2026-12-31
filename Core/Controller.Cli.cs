@@ -29,7 +29,7 @@ internal sealed partial class Controller
                     throw new InvalidOperationException(error ?? capture?.Warning ?? "Replay is blocked.");
                 return StatusReply();
             case "snip":
-                result = await Save(command.Seconds);
+                result = await Save("cli", command.Seconds);
                 break;
             case "record":
                 result = await Record(command.Seconds!.Value, client);
@@ -199,7 +199,7 @@ internal sealed partial class Controller
             timer.Token.ThrowIfCancellationRequested();
             // Save freezes the packets before its first await. Release temporary
             // devices immediately, even if captions take several more minutes.
-            save = Save(seconds, since);
+            save = Save("cli", seconds, since);
         }
         finally
         {

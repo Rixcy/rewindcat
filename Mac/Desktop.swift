@@ -146,7 +146,7 @@ private func filePaths(_ board: NSPasteboard) -> [String] {
             let id = key.id
             DispatchQueue.main.async {
                 if id == 2 { desktop.openLastClip() }
-                else if id == 1 { desktop.saveReplay() }
+                else if id == 1 { _ = desktop.emit("command", #"{"type":"save-shortcut"}"#) }
             }
             return noErr
         }, 1, &spec, nil, &handler)

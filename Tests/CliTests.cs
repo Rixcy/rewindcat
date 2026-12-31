@@ -208,6 +208,8 @@ static class CliTests
             var timed = Begin(2, 0);
             Feed();
             Verify(timed.GetAwaiter().GetResult(), 2, 2);
+            app.Command("""{"type":"ready"}""").GetAwaiter().GetResult();
+            Check(desktop.Triggers.Count == 4 && desktop.Triggers.Values.All(t => t == "cli"), "missing CLI trigger for snip or record");
             Check(desktop.Videos.Count == 0 && prefs.Read().Enabled == false, "temporary recording left devices open");
             var cancelled = Begin(20, 1);
             Run("record 1", 1);

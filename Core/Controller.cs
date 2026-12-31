@@ -13,6 +13,8 @@ internal sealed partial class Controller : IDisposable
     private readonly string data;
     private readonly CutExports cuts;
     private readonly ClipIndex index = new();
+    private readonly string triggerFile;
+    private readonly Dictionary<string, string> triggers = [];
     private EditorSession? editor;
     private readonly SynchronizationContext ui = SynchronizationContext.Current!;
     private readonly CancellationTokenSource lifetime = new();
@@ -43,6 +45,12 @@ internal sealed partial class Controller : IDisposable
         cuts = new(desktop, media, data, processing, Send, ListClips, lifetime.Token);
         prefs = new(data, desktop.Downloads);
         settings = prefs.Read();
+        triggerFile = Path.Combine(data, "triggers.json");
+        try
+        {
+            if (File.Exists(triggerFile)) triggers = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(triggerFile)) ?? [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { } // Older clips can be unlabelled.
         heartbeat = new(_ => ui.Post(_ => Tick(), null), null, 1000, 1000);
     }
 
@@ -123,7 +131,7 @@ internal sealed partial class Controller : IDisposable
         try
         {
             int? limit = settings.VoiceSeconds is int seconds ? Math.Min(seconds, settings.Seconds) : null;
-            var result = await Save(limit, phrase: phrase);
+            var result = await Save("voice", limit, phrase: phrase);
             if (result.Clips.Count == 0) source.Rearm();
             if (result.Error != null) throw new IOException(result.Error);
         }
@@ -309,9 +317,14 @@ internal sealed partial class Controller : IDisposable
         previews = new();
     }
 
+    private object LibraryEntry(Clip clip, long bytes, bool hasText, Cue[]? cues = null) =>
+        new { clip.Id, bytes, hasText, cues, trigger = triggers.GetValueOrDefault(clip.TriggerKey) };
+
     private void ListClips()
     {
-        if (visible && settings.Enabled != null) Send(new { type = "library", clips = Clip.List(settings.Folder) });
+        if (!visible || settings.Enabled == null) return;
+        var clips = Clip.List(settings.Folder).Select(item => LibraryEntry(new(settings.Folder, item.Id), item.Bytes, item.HasText));
+        Send(new { type = "library", clips });
     }
 
     private async Task Search(JsonElement message)
@@ -327,7 +340,7 @@ internal sealed partial class Controller : IDisposable
         Send(new
         {
             type = "search", request = seq,
-            clips = matches.Select(item => new { item.Clip.Id, item.Bytes, item.HasText, cues = item.Cues })
+            clips = matches.Select(item => LibraryEntry(item.Clip, item.Bytes, item.HasText, item.Cues))
         });
     }
 
@@ -378,9 +391,11 @@ internal sealed partial class Controller : IDisposable
                     return;
                 case "cancel-saver": pendingClips = null; return;
                 case "save-selected":
+                case "save-shortcut":
                 case "save":
-                    var result = action == "save" ? await Save()
-                        : await Save(selected: m.GetProperty("selected").Deserialize<int[]>() ?? []);
+                    var result = action == "save-selected"
+                        ? await Save("manual", selected: m.GetProperty("selected").Deserialize<int[]>() ?? [])
+                        : await Save(action == "save-shortcut" ? "shortcut" : "manual");
                     if (result.Error != null) throw new IOException(result.Error);
                     return;
                 case "apply": Apply(m); return;
@@ -490,7 +505,7 @@ internal sealed partial class Controller : IDisposable
     private sealed record SavedClip(Clip Clip, string? Source, double Seconds, string[]? Skip);
     private sealed record SaveResult(List<SavedClip> Clips, string? Error);
 
-    private async Task<SaveResult> Save(int? seconds = null, long? since = null, string? phrase = null, int[]? selected = null)
+    private async Task<SaveResult> Save(string trigger, int? seconds = null, long? since = null, string? phrase = null, int[]? selected = null)
     {
         if (saving)
         {
@@ -543,6 +558,7 @@ internal sealed partial class Controller : IDisposable
                         }
                     }
                     File.Move(video, clip.Video);
+                    triggers[clip.TriggerKey] = trigger;
                     saved.Add(new(clip, snapshots[i].Name, snapshots[i].Replay.Seconds, skip));
                     if (captions != null) clip.WriteTranscript(data, captions);
                 }
@@ -551,6 +567,13 @@ internal sealed partial class Controller : IDisposable
             }
             if (saved.Count > 0 && !lifetime.IsCancellationRequested)
             {
+                // Keep just the trigger on this device, never the phrase or shortcut in the movie.
+                try
+                {
+                    File.WriteAllText(triggerFile + ".tmp", JsonSerializer.Serialize(triggers));
+                    File.Move(triggerFile + ".tmp", triggerFile, true);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // The MP4 is already saved.
                 lastClip = saved[0].Clip;
                 if (!suspended) desktop.ClipSaved(saved.Count);
                 if (phrase != null) Notice($"Heard “{phrase}”.");

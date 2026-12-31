@@ -868,6 +868,13 @@ clipSearch.onkeydown = e => {
   }
 };
 
+const saveTriggers = new Map([
+  ['voice', { icon: 'voice', label: 'Voice', detail: 'Voice trigger' }],
+  ['shortcut', { icon: 'keys', label: 'Shortcut', detail: 'Keyboard shortcut' }],
+  ['manual', { icon: 'pointer', label: 'Manual', detail: 'Manual save' }],
+  ['cli', { icon: 'terminal', label: 'CLI', detail: 'Command line' }],
+]);
+
 function renderClips(items, filtered) {
   const scroll = filtered ? 0 : clipList.scrollTop;
   thumbnails.disconnect();
@@ -896,7 +903,7 @@ function renderClips(items, filtered) {
     const { id } = entry;
     let clip = clips.get(id);
     if (!clip) {
-      clip = { id, bytes: entry.bytes, hasText: entry.hasText, poster: null, requested: false, row: null };
+      clip = { id, bytes: entry.bytes, hasText: entry.hasText, trigger: entry.trigger, poster: null, requested: false, row: null };
       clips.set(id, clip);
     }
     const matchedCues = entry.cues || [];
@@ -919,6 +926,13 @@ function renderClips(items, filtered) {
     const sub = node('small', busy(id) ? 'Transcribing…' : source ? time(id) : size(clip.bytes));
     if (clip.hasText && !busy(id)) sub.append(icon('text'));
     info.append(titleNode, sub);
+    const trigger = saveTriggers.get(clip.trigger);
+    if (trigger) {
+      const indicator = node('span', '', 'save-trigger');
+      indicator.dataset.trigger = clip.trigger;
+      indicator.append(icon(trigger.icon), trigger.label);
+      info.append(indicator);
+    }
     row.append(thumb, info, icon('play'));
     row.onclick = () => selectClip(id, false, matchedCues.length && selected !== id ? matchedCues[0].start / 1000 : null);
     row.oncontextmenu = e => { e.preventDefault(); selectClip(id); contextMenu(e.clientX, e.clientY); };
@@ -1073,7 +1087,7 @@ function updateActions() {
   if (!clip) return;
   const info = clip.poster;
   const tracks = info?.tracks?.length > 1 ? `${info.tracks.length} audio tracks` : info?.audio === false && 'No audio';
-  const details = [appName(selected) && recordedAt(selected), 'MP4', size(clip.bytes), info?.burned && 'Captioned', tracks];
+  const details = [appName(selected) && recordedAt(selected), saveTriggers.get(clip.trigger)?.detail, 'MP4', size(clip.bytes), info?.burned && 'Captioned', tracks];
   $('#details').textContent = details.filter(Boolean).join('  ·  ');
   $('#details').title = [$('#details').textContent, info?.tracks?.join(', ')].filter(Boolean).join(' — ');
   $('#generate').hidden = clip.hasText || busy(selected) || info?.audio === false;

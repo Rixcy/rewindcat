@@ -333,6 +333,13 @@ static class VoiceTests
             Check(seconds is > 28.9 and < 30.1, $"saved {seconds} seconds of 44 instead of 30");
             Console.WriteLine($"PASS: one {seconds:F1}s MP4 from a phrase said twice");
             ui.Run(app.Dispose);
+            var older = Clip.New(settings.Folder, DateTime.Now.AddDays(-1));
+            File.Copy(clips[0], older.Video);
+            var reopened = new Desktop(root);
+            using var next = new Controller(reopened, root, media);
+            ui.Run(() => next.Command("""{"type":"ready"}""").GetAwaiter().GetResult());
+            Check(reopened.Triggers[Path.GetFileNameWithoutExtension(clips[0])] == "voice" && reopened.Triggers[older.Id] == null,
+                "reopening lost the voice indicator or guessed the trigger for an older clip");
         }
         finally { Directory.Delete(root, true); }
     }

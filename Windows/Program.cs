@@ -89,7 +89,7 @@ internal sealed class WindowsDesktop : Form, IDesktop
         switch (m.Msg)
         {
             case 0x0312 when m.WParam == shortcutId: // WM_HOTKEY
-                if (save.Enabled) _ = app.Command("""{"type":"save"}""");
+                if (save.Enabled) _ = app.Command("""{"type":"save-shortcut"}""");
                 break;
             case 0x0312 when m.WParam == OpenId:
                 OpenLastClip();

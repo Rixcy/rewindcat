@@ -124,6 +124,7 @@ internal sealed record Clip(string Folder, string Id)
     private static string Key(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     private string TimingFile(string data) => Path.Combine(data, "Words", Key(Video) + ".json");
     public string Revision(string text) => Key($"{Video}:{File.GetLastWriteTimeUtc(Video).Ticks}:{text}");
+    public string TriggerKey => Key(Video);
 
     public void WriteTranscript(string data, IReadOnlyList<Cue> cues)
     {

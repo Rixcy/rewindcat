@@ -279,6 +279,10 @@ aside .strip { gap: 2px; margin: 18px 14px 10px 22px; }
 }
 .item strong { font-size: 14px; font-variant-numeric: tabular-nums; display: block; letter-spacing: -.015em; }
 .item small { color: var(--subtle); font: 12px var(--mono); display: flex; align-items: center; gap: 7px; margin-top: 6px; }
+.item :has(> .save-trigger) small { margin-top: 2px; }
+.save-trigger { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11.5px; color: #c4c6dd; }
+.save-trigger .icon { width: 14px; height: 14px; }
+.save-trigger[data-trigger=voice] { color: var(--signal); }
 .item small .icon, .disk .icon { width: 14px; height: 14px; }
 .item > .icon { margin-left: auto; color: var(--accent); width: 15px; }
 .item:not([aria-current=true]) > .icon { display: none; }
