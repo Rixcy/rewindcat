@@ -261,7 +261,9 @@ internal sealed partial class Media(string tools, string models, string work)
         public LiveSpeech(string detectorModel, string speechModel, string[] phrases)
         {
             model = speechModel;
-            prompt = string.Join(". ", phrases) + ".";
+            // Hint at spellings, not entire commands. Prompting with “clip that”
+            // can make Whisper repeat it when someone says “skip that”.
+            prompt = string.Join(", ", phrases.SelectMany(p => VoicePhrase.Normalize(p).Split(' ')).Distinct()) + ".";
             vad = WhisperVadFactory.FromPath(detectorModel);
             detector = vad.CreateBuilder().WithThreads(1).WithUseGpu(false).Build();
         }
@@ -277,10 +279,8 @@ internal sealed partial class Media(string tools, string models, string work)
         public async Task<string> Transcribe(float[] slice, CancellationToken token)
         {
             whisper ??= WhisperFactory.FromPath(model);
-            // On its own, Whisper often hears "flip that" for "clip that" and
-            // misspells made-up names, so tell it what to expect. A slice also
-            // needs a third of the usual 30-second context (512 of 1500), one
-            // segment and no slow retries.
+            // A slice needs a third of the usual 30-second context (512 of
+            // 1500), one segment and no slow retries.
             recognizer ??= whisper.CreateBuilder().WithLanguage("en").WithNoContext().WithPrompt(prompt)
                 .WithAudioContextSize(512).WithSingleSegment().WithMaxTokensPerSegment(32).WithTemperatureInc(0)
                 .WithThreads(Math.Clamp(Environment.ProcessorCount / 2, 1, 4)).Build();

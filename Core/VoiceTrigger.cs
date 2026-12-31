@@ -26,8 +26,8 @@ internal static class VoicePhrase
         return string.Join(' ', words.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
-    // "Oh my god, clip that" is a command. In a longer sentence, such as "please
-    // tell me you clipped that", the phrase is more likely part of a chat.
+    // Allow a short lead-in ("Oh my god, clip that") and a final "please",
+    // but not a negation or a phrase in the middle of a conversation.
     private const int MaxExtraWords = 3;
 
     // Never match inside a word. Whisper splits and joins made-up names, so
@@ -43,7 +43,9 @@ internal static class VoicePhrase
                 string run = "";
                 int next = first;
                 while (next < words.Length && run.Length < target.Length) run += words[next++];
-                if (run == target) return words.Length - (next - first) <= MaxExtraWords;
+                if (run != target || words.Length - (next - first) > MaxExtraWords) continue;
+                if (words.AsSpan(next) is not ([] or ["please"])) continue;
+                return !words.AsSpan(0, first).ContainsAny("not", "dont", "never");
             }
             return false;
         });

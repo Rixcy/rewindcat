@@ -67,8 +67,10 @@ static class VoiceTests
         string[] phrases = ["Jarvis, clip it", "clip that"];
         foreach (string heard in new[] { "Jarvis, clip it!", " JARVIS CLIP IT", "jarvis... clip-it?", "Oh wow. Jarvis,\nclip it, please.", "Jarvis Clipit." })
             Check(VoicePhrase.Match(heard, phrases) == "Jarvis, clip it", "missed " + heard);
-        Check(VoicePhrase.Match("Clip that!", phrases) == "clip that", "missed the second phrase");
-        foreach (string heard in new[] { "", "Jarvis", "clip it", "Tell me you clipped that.", "Please tell me you clip that", "Eclip that", "clip thatch", "it clip Jarvis" })
+        foreach (string heard in new[] { "Clip that!", "Oh my god, clip that!", "Clip that, please." })
+            Check(VoicePhrase.Match(heard, phrases) == "clip that", "missed " + heard);
+        foreach (string heard in new[] { "", "Jarvis", "clip it", "Tell me you clipped that.", "Please tell me you clip that", "Eclip that", "clip thatch", "it clip Jarvis",
+            "Do not clip that.", "Don't clip that!", "Please don’t clip that.", "You can clip that out." })
             Check(VoicePhrase.Match(heard, phrases) == null, "false trigger on " + heard);
         Check(VoicePhrase.Normalize("Let’s SAVE  the café!") == "lets save the cafe", "apostrophe, accent or spacing");
     }

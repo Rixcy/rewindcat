@@ -77,10 +77,13 @@ keyboard. It’s off by default and needs the microphone or a separate audio app
    chosen app can.
 3. Under **Save the last**, choose 30 seconds, 1 or 2 minutes, or the full replay.
 
-Pause for a moment, say the phrase and pause again. Rewind Cat skips the phrase in
-the middle of a longer sentence. Similar words can still trigger a save, and an
-unusual name can be missed, so try your phrase first. Look for **Voice trigger on**
-in the library or the icon’s menu. After a voice save
+Pause for a moment, say the phrase and pause again. End with the phrase or add
+“please” after it. Rewind Cat ignores “don’t clip that” and “clip that out”.
+Similar words can still trigger a save, and an unusual name can be missed, so
+try your phrase first. To stop voice saves without turning off the microphone,
+turn off **Voice trigger** and select **Save changes**.
+
+Look for **Voice trigger on** in the library or the icon’s menu. After a voice save
 it ignores phrases for 20 seconds. It also stops listening while Rewind Cat saves,
 transcribes or exports, and whenever replay is paused or the session is locked.
 
